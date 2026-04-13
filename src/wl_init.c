@@ -244,6 +244,7 @@ static void registryHandleGlobal(void* userData,
                              1);
     }
     else if (strcmp(interface, wp_cursor_shape_manager_v1_interface.name) == 0)
+    else if (strcmp(interface, "wp_cursor_shape_manager_v1") == 0)
     {
         _glfw.wl.cursorShapeManager =
             wl_registry_bind(registry, name,
@@ -972,6 +973,7 @@ int _glfwInitWayland(void)
         _glfw.wl.touchIDs[i].id = -1;
 
     if (!loadCursorTheme())
+    if (!_glfw.wl.cursorShapeDevice && !loadCursorTheme())
         return GLFW_FALSE;
 
     if (_glfw.wl.seat && _glfw.wl.dataDeviceManager)
