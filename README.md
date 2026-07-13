@@ -138,6 +138,8 @@ information on what to include when reporting a bug.
    area (#2130)
  - Added `glfwResetPreeditText` function to reset preedit of input method
    (#2130)
+ - Added `glfwSetTextInputFocus` function to set application text input
+   focus for input method handling (#2130)
  - Added `GLFW_IME` input mode for `glfwGetInputMode` and `glfwSetInputMode`
    (#2130)
  - Added `GLFW_X11_ONTHESPOT` init hint for using on-the-spot input method
