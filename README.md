@@ -144,6 +144,8 @@ information on what to include when reporting a bug.
    style on X11 (#2130)
  - [Cocoa] Bugfix: A monitor whose display ID changed kept the old ID, name and
    cached modes, making video mode and position queries fail (#2160)
+ - [Cocoa] Bugfix: Full screen switched a Retina display in a scaled mode to
+   another resolution and scale (#1264)
 
 
 ## Contact
