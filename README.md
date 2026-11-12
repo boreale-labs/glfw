@@ -159,7 +159,7 @@ information on what to include when reporting a bug.
    when the application only set a character-with-modifiers callback
  - [Linux] Removed the link-time dependency on Fontconfig used by the input
    method code
-
+ - [Wayland] Implement `glfwSetCursorPos` using `pointer-warp-v1`
 
 ## Contact
 
