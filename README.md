@@ -152,6 +152,10 @@ information on what to include when reporting a bug.
  - Bugfix: Fixed stale gamepad mapping data when parsing mappings
  - [Linux] Bugfix: Non-joystick input devices were incorrectly detected as
    joysticks on Raspberry PI OS (#2730)
+ - [Wayland, Win32] Bugfix: Text committed by the input method was dropped
+   when the application only set a character-with-modifiers callback
+ - [Linux] Removed the link-time dependency on Fontconfig used by the input
+   method code
 
 
 ## Contact
