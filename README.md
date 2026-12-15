@@ -50,7 +50,8 @@ which uses it as its desktop window backend.
   while authors and origin stay traceable.
 
 All of it is additive: the existing GLFW API is unchanged, so code written for
-GLFW keeps building. The new API is documented in [`docs/`](docs/) (input
+GLFW keeps building. Every addition and fix is listed in the
+[changelog](CHANGELOG.md); the new API is documented in [`docs/`](docs/) (input
 methods in `input.md`).
 
 ## 📦 Use it
