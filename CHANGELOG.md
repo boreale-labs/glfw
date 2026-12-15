@@ -32,3 +32,4 @@ GLFW's [version history](https://www.glfw.org/changelog.html).
  - Bugfix: Fixed stale gamepad mapping data when parsing mappings
  - [Linux] Bugfix: Non-joystick input devices were incorrectly detected as
    joysticks on Raspberry PI OS (#2730)
+ - Improved CMake reporting of missing X11 build dependencies (#2844)
