@@ -148,6 +148,9 @@ information on what to include when reporting a bug.
  - [Cocoa] Bugfix: Full screen switched a Retina display in a scaled mode to
    another resolution and scale (#1264)
  - Bugfix: Fixed stale gamepad mapping data when parsing mappings
+ - Bugfix: `glfwWaitEvents` and `glfwWaitEventsTimeout` now return only once a
+   GLFW event was received or the timeout expired, not for unrelated wakeups
+   (#2792)
  - [Linux] Bugfix: Non-joystick input devices were incorrectly detected as
    joysticks on Raspberry PI OS (#2730)
 

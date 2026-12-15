@@ -203,14 +203,17 @@ static struct wl_buffer* createShmBuffer(const GLFWimage* image)
     return buffer;
 }
 
-static void callbackHandleDone(void* userData, struct wl_callback* callback, uint32_t data)
+// Called on the event thread when the display sync of an empty event completes
+static void emptyEventDone(void* userData, struct wl_callback* callback, uint32_t data)
 {
+    // Makes glfwWaitEvents return for events posted by glfwPostEmptyEvent
+    _glfw.newEventsRcvd = GLFW_TRUE;
     wl_callback_destroy(callback);
 }
 
-static const struct wl_callback_listener noopCallbackListener =
+static const struct wl_callback_listener emptyEventListener =
 {
-    callbackHandleDone
+    emptyEventDone
 };
 
 static void createFallbackEdge(_GLFWwindow* window,
@@ -1485,9 +1488,9 @@ static void handleEvents(double* timeout)
             wl_display_cancel_read(_glfw.wl.display);
             return;
         }
-		
-		if (timeout && *timeout <= 0.0)
-			event = GLFW_TRUE;
+
+        if (timeout && *timeout <= 0.0)
+            event = GLFW_TRUE;
 
         if (fds[DISPLAY_FD].revents & POLLIN)
         {
@@ -1526,9 +1529,9 @@ static void handleEvents(double* timeout)
             if (read(_glfw.wl.cursorTimerfd, &repeats, sizeof(repeats)) == 8)
                 incrementCursorImage();
         }
-		
-		if (_glfw.newEventsRcvd)
-			event = GLFW_TRUE;
+
+        if (_glfw.newEventsRcvd)
+            event = GLFW_TRUE;
     }
 }
 
@@ -3624,20 +3627,10 @@ void _glfwWaitEventsTimeoutWayland(double timeout)
     handleEvents(&timeout);
 }
 
-static void wlSyncDoneHandler(void *data, struct wl_callback *callback, uint32_t callback_data)
-{
-	// this will be called on the same thread as handleEvents
-	_glfw.newEventsRcvd = GLFW_TRUE;
-}
-
-static const struct wl_callback_listener wlSyncDoneListener = {
-	wlSyncDoneHandler
-};
-	
 void _glfwPostEmptyEventWayland(void)
 {
     struct wl_callback* callback = wl_display_sync(_glfw.wl.display);
-    wl_callback_add_listener(callback, &wlSyncDoneListener, NULL);
+    wl_callback_add_listener(callback, &emptyEventListener, NULL);
 
     flushDisplay();
 }
