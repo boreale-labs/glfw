@@ -1,121 +1,104 @@
-# GLFW
+<div align="center">
 
-[![Build status](https://github.com/glfw/glfw/actions/workflows/build.yml/badge.svg)](https://github.com/glfw/glfw/actions)
-[![Build status](https://ci.appveyor.com/api/projects/status/0kf0ct9831i5l6sp/branch/master?svg=true)](https://ci.appveyor.com/project/elmindreda/glfw)
+<img src=".github/readme/banner.png" alt="glfw" width="100%">
 
-## Introduction
+### glfw — GLFW with IME, touch and wide color
 
-GLFW is an Open Source, multi-platform library for OpenGL, OpenGL ES and Vulkan
-application development.  It provides a simple, platform-independent API for
-creating windows, contexts and surfaces, reading input, handling events, etc.
+**GLFW fork · IME · touch · soft fullscreen · Aurore**
 
-GLFW is written primarily in C99, with parts of macOS support being written in
-Objective-C.
+[![Build](https://github.com/boreale-labs/glfw/actions/workflows/build.yml/badge.svg)](https://github.com/boreale-labs/glfw/actions/workflows/build.yml)
+[![status: internal fork](https://img.shields.io/badge/status-internal%20fork-orange)](README.md)
+[![license: zlib/libpng](https://img.shields.io/badge/license-zlib%2Flibpng-blue.svg)](LICENSE.md)
 
-GLFW supports Windows, macOS and Linux, and also works on many other Unix-like
-systems.  On Linux both Wayland and X11 are supported.
+</div>
 
-GLFW is licensed under the [zlib/libpng
-license](https://www.glfw.org/license.html).
+---
 
-You can [download](https://www.glfw.org/download.html) the latest stable release
-as source or Windows and macOS binaries.  There are [release
-tags](https://github.com/glfw/glfw/releases) with source and binary archives
-attached for every version since 3.0.
+This is a **fork of [GLFW](https://github.com/glfw/glfw)**, the C library for
+creating windows and OpenGL, OpenGL ES and Vulkan contexts and reading input on
+Windows, macOS, Linux (X11 and Wayland). The `aurore` branch is upstream 3.5.1
+plus the 3.6 development line, with a few features upstream does not have. It
+exists for [Aurore](https://github.com/boreale-labs/Aurore), the Switch-like
+interface library of [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme),
+which uses it as its desktop window backend.
 
-The [documentation](https://www.glfw.org/docs/latest/) is available online and is
-also included in source and binary archives, except those generated
-automatically by Github.  The documentation contains guides, a tutorial and the
-API reference.  The [release
-notes](https://www.glfw.org/docs/latest/news.html) list the new features,
-caveats and deprecations in the latest release.  The [version
-history](https://www.glfw.org/changelog.html) lists every user-visible change
-for every release.
+> [!WARNING]
+> **Not a replacement for GLFW.** Use [upstream](https://www.glfw.org/) unless you
+> need what is listed below. This fork has **no Nintendo Switch backend** yet: on
+> the console Aurore links devkitPro's GLFW 3.3 port.
 
-GLFW exists because of the contributions of [many people](CONTRIBUTORS.md)
-around the world, whether by reporting bugs, providing community support, adding
-features, reviewing or testing code, debugging, proofreading docs, suggesting
-features or fixing bugs.
+## ✨ What the fork adds
 
+- ⌨️ **Input methods (IME)** on Windows, macOS, X11 and Wayland: preedit text,
+  candidate window and its position, input-mode switch (from the
+  [clear-code](https://github.com/clear-code/glfw) work, upstream #2130)
+- 👆 **Touch input** on Windows, X11 and Wayland, without mouse emulation when a
+  touch screen is present
+- 🖥️ **Soft fullscreen** mode on every platform
+- 🌙 **Dark title bar** on Windows (upstream #2228)
+- 🎨 **Wide color gamut** screens rendered correctly on macOS
+- 🔄 **Tracks upstream**: `master` is merged in regularly; fixes and features from
+  upstream pull requests and other forks are cherry-picked with `git cherry-pick -x`
+  (original author and `cherry picked from` line kept)
 
-## System requirements
+The full list of API additions is in the [changelog since 3.5](#changelog-since-35).
 
-GLFW supports Windows 7 and later and macOS 10.11 and later.  On GNOME Wayland,
-window decorations will be very basic unless the
-[libdecor](https://gitlab.freedesktop.org/libdecor/libdecor) package is
-installed.  Linux and other Unix-like systems running X11 are supported even
-without a desktop environment or modern extensions, although some features
-require a clipboard manager or a modern window manager.
+## 📦 Use it
 
-See the [compatibility guide](https://www.glfw.org/docs/latest/compat.html)
-for more detailed information.
+Build it like GLFW, with CMake (see the [compilation
+guide](https://www.glfw.org/docs/latest/compile.html)); the dependencies are the
+same. The repository has no submodules.
 
+```sh
+cmake -S . -B build -DGLFW_BUILD_TESTS=ON
+cmake --build build
+```
 
-## Compiling GLFW
+Aurore pulls it in as `library/lib/extern/glfw` and builds it with
+`AURORE_WINDOW=GLFW` (SDL3 stays Aurore's default on desktop).
 
-GLFW supports compilation with Visual C++ (2013 and later), GCC and Clang.  Both
-Clang-CL and MinGW-w64 are supported.  Other C99 compilers will likely also
-work, but this is not regularly tested.
+## 📖 Documentation
 
-There are [pre-compiled binaries](https://www.glfw.org/download.html)
-available for Windows and macOS.
+The [GLFW documentation](https://www.glfw.org/docs/latest/) covers everything
+upstream; the sources are in [`docs/`](docs/). The additions of this fork are
+documented in `docs/` too (input methods in `input.md`). For Aurore see the
+[Boréale site](https://boreale.dev/?utm_source=github&utm_medium=readme).
 
-GLFW itself needs only CMake and the headers and libraries for your operating
-system and window system.  No other SDKs are required.
+## 🤝 Contributing
 
-See the [compilation guide](https://www.glfw.org/docs/latest/compile.html) for
-more information about compiling GLFW and the exact dependencies required for
-each window system.
+Pull requests go to the `aurore` branch and are **merged with a merge commit, not
+squashed**, so the original authors and commits stay distinct. Changes that are
+useful to everyone belong [upstream](https://github.com/glfw/glfw/blob/master/docs/CONTRIBUTING.md) first.
+Bugs in this fork go to this repository's issues; bugs that also exist in
+upstream GLFW go to the [GLFW tracker](https://github.com/glfw/glfw/issues).
 
-The examples and test programs depend on a number of tiny libraries.  These are
-bundled in the `deps/` directory.  The repository has no submodules.
+## 🧭 How it's made
 
- - [getopt\_port](https://github.com/kimgr/getopt_port/) for examples
-   with command-line options
- - [TinyCThread](https://github.com/tinycthread/tinycthread) for threaded
-   examples
- - [glad2](https://github.com/Dav1dde/glad) for loading OpenGL and Vulkan
-   functions
- - [linmath.h](https://github.com/datenwolf/linmath.h) for linear algebra in
-   examples
- - [Nuklear](https://github.com/Immediate-Mode-UI/Nuklear) for test and example UI
- - [stb\_image\_write](https://github.com/nothings/stb) for writing images to disk
+[![Human-led, AI-assisted](https://raw.githubusercontent.com/boreale-labs/boreale/main/branding/badge-ai.svg)](https://boreale.dev/how/?utm_source=github&utm_medium=readme)
 
-The documentation is generated with [Doxygen](https://doxygen.org/) when the
-library is built, provided CMake could find a sufficiently new version of it
-during configuration.
+The fork is maintained by [JigSawFr](https://github.com/JigSawFr), a full-stack
+engineer who has shipped production software for years, with AI coding
+assistants as part of the toolbox.
 
+- **I decide**: what is taken from upstream and other forks, and what ships.
+- **AI helps write**: adapting patches, docs and tests.
+- **I review everything**: every change is read, built and tested on the
+  platforms before it reaches `aurore`.
 
-## Using GLFW
+The original GLFW code is the work of its authors; nothing here calls an AI service.
 
-See the [HTML documentation](https://www.glfw.org/docs/latest/) for a tutorial,
-guides and the API reference.
+## 📜 License and credits
 
+**zlib/libpng**, unchanged from GLFW: see [`LICENSE.md`](LICENSE.md). GLFW is the
+work of [many people](CONTRIBUTORS.md); this fork keeps their copyright and
+credits, and the IME work comes from the clear-code fork and its contributors.
+Modified source versions are marked as such, as the license asks. Part of
+[Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme) with
+[PlayGuard](https://github.com/boreale-labs/PlayGuard),
+[PlayShelf](https://github.com/boreale-labs/PlayShelf) and
+[Aurore](https://github.com/boreale-labs/Aurore).
 
-## Contributing to GLFW
-
-See the [contribution
-guide](https://github.com/glfw/glfw/blob/master/docs/CONTRIBUTING.md) for
-more information.
-
-The `master` branch is the stable integration branch and _should_ always compile
-and run on all supported platforms.  Details of a newly added feature,
-including the public API, may change until it has been included in a release.
-
-The `latest` branch is equivalent to the [highest numbered](https://semver.org/)
-release, although it may not always point to the same commit as the tag for that
-release.
-
-The `ci` branch is used to trigger continuous integration jobs for code under
-testing and should never be relied on for any purpose.
-
-
-## Reporting bugs
-
-Bugs are reported to our [issue tracker](https://github.com/glfw/glfw/issues).
-Please check the [contribution
-guide](https://github.com/glfw/glfw/blob/master/docs/CONTRIBUTING.md) for
-information on what to include when reporting a bug.
+<sub>This fork is not affiliated with or endorsed by the GLFW project.</sub>
 
 
 ## Changelog since 3.5
@@ -142,20 +125,3 @@ information on what to include when reporting a bug.
    (#2130)
  - Added `GLFW_X11_ONTHESPOT` init hint for using on-the-spot input method
    style on X11 (#2130)
-
-
-## Contact
-
-On [glfw.org](https://www.glfw.org/) you can find the latest version of GLFW, as
-well as news, documentation and other information about the project.
-
-If you have questions related to the use of GLFW, we have a
-[forum](https://discourse.glfw.org/).
-
-If you have a bug to report, a patch to submit or a feature you'd like to
-request, please file it in the
-[issue tracker](https://github.com/glfw/glfw/issues) on GitHub.
-
-Finally, if you're interested in helping out with the development of GLFW or
-porting it to your favorite platform, join us on the forum or GitHub.
-
