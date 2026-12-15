@@ -2794,13 +2794,13 @@ static void textInputV3CommitString(void* data,
 
     textInputV3Reset(window);
 
-    if (!window->callbacks.character)
+    if (!window->callbacks.character && !window->callbacks.charmods)
         return;
 
     while (cur && *cur)
     {
         uint32_t codepoint = _glfwDecodeUTF8(&cur);
-        window->callbacks.character((GLFWwindow*) window, codepoint);
+        _glfwInputChar(window, codepoint, 0, GLFW_TRUE);
     }
 }
 

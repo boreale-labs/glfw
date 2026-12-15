@@ -873,7 +873,7 @@ static GLFWbool commitImmResultStr(_GLFWwindow* window)
     uint32_t codepoint;
     WCHAR highSurrogate = 0;
 
-    if (!window->callbacks.character)
+    if (!window->callbacks.character && !window->callbacks.charmods)
         return GLFW_FALSE;
 
     hIMC = ImmGetContext(window->win32.handle);
@@ -894,7 +894,7 @@ static GLFWbool commitImmResultStr(_GLFWwindow* window)
             if (convertToUTF32FromUTF16(buffer[i],
                                         &highSurrogate,
                                         &codepoint))
-                window->callbacks.character((GLFWwindow*) window, codepoint);
+                _glfwInputChar(window, codepoint, 0, GLFW_TRUE);
         }
 
         _glfw_free(buffer);
