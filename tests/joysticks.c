@@ -58,6 +58,9 @@ static GLFWwindow* window;
 static int joysticks[GLFW_JOYSTICK_LAST + 1];
 static int joystick_count = 0;
 
+static float slowRumble[GLFW_JOYSTICK_LAST + 1];
+static float fastRumble[GLFW_JOYSTICK_LAST + 1];
+
 static void error_callback(int error, const char* description)
 {
     fprintf(stderr, "Error: %s\n", description);
@@ -176,6 +179,8 @@ int main(void)
     struct nk_font_atlas* atlas;
 
     memset(joysticks, 0, sizeof(joysticks));
+    memset(slowRumble, 0, sizeof(slowRumble));
+    memset(fastRumble, 0, sizeof(fastRumble));
 
     glfwSetErrorCallback(error_callback);
 
@@ -329,6 +334,23 @@ int main(void)
                 }
                 else
                     nk_label(nk, "Joystick has no gamepad mapping", NK_TEXT_LEFT);
+
+                nk_layout_row_dynamic(nk, 30, 2);
+                nk_label(nk, "Slow (low-frequency) rumble motor", NK_TEXT_LEFT);
+                nk_label(nk, "Fast (high-frequency) rumble motor", NK_TEXT_LEFT);
+
+                nk_layout_row_dynamic(nk, 30, 2);
+                {
+                    const float slow = nk_slide_float(nk, 0.f, slowRumble[i], 1.f, 0.05f);
+                    const float fast = nk_slide_float(nk, 0.f, fastRumble[i], 1.f, 0.05f);
+
+                    if (slow != slowRumble[i] || fast != fastRumble[i])
+                    {
+                        slowRumble[i] = slow;
+                        fastRumble[i] = fast;
+                        glfwSetJoystickRumble(joysticks[i], slow, fast);
+                    }
+                }
             }
 
             nk_end(nk);

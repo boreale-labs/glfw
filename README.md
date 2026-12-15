@@ -120,6 +120,9 @@ information on what to include when reporting a bug.
 
 ## Changelog since 3.5
 
+ - Added `glfwSetJoystickRumble` function for the two rumble motors of a
+   joystick (XInput on Windows, force feedback on Linux; not on macOS)
+   (#57, #1678)
  - Added `glfwSetPreeditCandidateCallback` function and
    `GLFWpreeditcandidatefun` type for preedit candidates (#2130)
  - Added `glfwGetPreeditCandidate` function to get a preeidt candidate text

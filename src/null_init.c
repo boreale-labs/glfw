@@ -67,6 +67,7 @@ GLFWbool _glfwConnectNull(int platformID, _GLFWplatform* platform)
         .pollJoystick = _glfwPollJoystickNull,
         .getMappingName = _glfwGetMappingNameNull,
         .updateGamepadGUID = _glfwUpdateGamepadGUIDNull,
+        .setJoystickRumble = _glfwSetJoystickRumbleNull,
         .freeMonitor = _glfwFreeMonitorNull,
         .getMonitorPos = _glfwGetMonitorPosNull,
         .getMonitorContentScale = _glfwGetMonitorContentScaleNull,

@@ -44,6 +44,7 @@ typedef struct _GLFWjoystickNS
 GLFWbool _glfwInitJoysticksCocoa(void);
 void _glfwTerminateJoysticksCocoa(void);
 GLFWbool _glfwPollJoystickCocoa(_GLFWjoystick* js, int mode);
+GLFWbool _glfwSetJoystickRumbleCocoa(_GLFWjoystick* js, float slowMotor, float fastMotor);
 const char* _glfwGetMappingNameCocoa(void);
 void _glfwUpdateGamepadGUIDCocoa(char* guid);
 
