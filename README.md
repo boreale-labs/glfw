@@ -120,6 +120,11 @@ information on what to include when reporting a bug.
 
 ## Changelog since 3.5
 
+ - Added a Nintendo Switch backend (libnx), `GLFW_PLATFORM_SWITCH` platform ID and
+   `GLFW_BUILD_SWITCH` CMake option, ported from the devkitPro port of GLFW 3.3 to
+   the platform API: applet focus and dock events, gamepad, keys and touch input
+   (touch events as well as mouse emulation), EGL contexts through the statically
+   linked EGL, system tick timer.  Not yet run on a console
  - Added `glfwSetPreeditCandidateCallback` function and
    `GLFWpreeditcandidatefun` type for preedit candidates (#2130)
  - Added `glfwGetPreeditCandidate` function to get a preeidt candidate text

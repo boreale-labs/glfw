@@ -178,6 +178,8 @@ GLFWbool _glfwInitVulkan(int mode)
             _glfw.vk.KHR_wayland_surface = true;
         else if (strcmp(ep[i].extensionName, "VK_EXT_headless_surface") == 0)
             _glfw.vk.EXT_headless_surface = true;
+        else if (strcmp(ep[i].extensionName, "VK_NN_vi_surface") == 0)
+            _glfw.vk.NN_vi_surface = true;
     }
 
     _glfw_free(ep);

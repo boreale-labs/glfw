@@ -299,6 +299,21 @@ library.  This option is only available when compiling for Linux and other Unix-
 systems other than macOS.  This is enabled by default.
 
 
+### Nintendo Switch specific CMake options {#compile_options_switch}
+
+@anchor GLFW_BUILD_SWITCH
+__GLFW_BUILD_SWITCH__ determines whether to include the Nintendo Switch backend, which
+uses libnx.  This option is only available when compiling with the devkitPro toolchain
+file for the Switch (the one that defines `NINTENDO_SWITCH`), and is enabled by default
+there.  The Switch backend is then the only one of the build, and it is selected as
+`GLFW_PLATFORM_SWITCH`.
+
+The backend has been tested by compiling only; it has not been run on a console yet, so
+the devkitPro port of GLFW 3.3 remains the reference.  EGL is optional: the application
+links `EGL` itself if it asks for an OpenGL or OpenGL ES context, and a build that only
+uses `GLFW_NO_API` links without it.
+
+
 ## Cross-compilation with CMake and MinGW-w64 {#compile_mingw_cross}
 
 Both Cygwin and many Linux distributions have MinGW-w64 packages.  For example,

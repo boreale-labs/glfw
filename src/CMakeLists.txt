@@ -15,6 +15,11 @@ if (APPLE)
 elseif (WIN32)
     target_sources(glfw PRIVATE win32_time.h win32_thread.h win32_module.c
                                 win32_time.c win32_thread.c)
+elseif (GLFW_BUILD_SWITCH)
+    # No dynamic loader and no POSIX clock to rely on: the Switch has its
+    # own time and module code, and shares only the thread code
+    target_sources(glfw PRIVATE posix_thread.h posix_thread.c
+                                switch_module.c switch_time.c)
 else()
     target_sources(glfw PRIVATE posix_time.h posix_thread.h posix_module.c
                                 posix_time.c posix_thread.c)
@@ -55,6 +60,12 @@ if (GLFW_BUILD_WAYLAND)
     target_compile_definitions(glfw PRIVATE _GLFW_WAYLAND)
     target_sources(glfw PRIVATE wl_platform.h wl_init.c
                                 wl_monitor.c wl_window.c)
+endif()
+
+if (GLFW_BUILD_SWITCH)
+    target_compile_definitions(glfw PRIVATE _GLFW_SWITCH)
+    target_sources(glfw PRIVATE switch_platform.h switch_init.c switch_monitor.c
+                                switch_window.c switch_joystick.c)
 endif()
 
 if (GLFW_BUILD_X11 OR GLFW_BUILD_WAYLAND)
@@ -138,10 +149,25 @@ target_include_directories(glfw PUBLIC
 target_include_directories(glfw PRIVATE
                            "${GLFW_SOURCE_DIR}/src"
                            "${GLFW_BINARY_DIR}/src")
-target_link_libraries(glfw PRIVATE Threads::Threads)
+if (NOT GLFW_BUILD_SWITCH)
+    target_link_libraries(glfw PRIVATE Threads::Threads)
+endif()
 
 if (GLFW_BUILD_WIN32)
     list(APPEND glfw_PKG_LIBS "-lgdi32")
+endif()
+
+if (GLFW_BUILD_SWITCH)
+    # libnx for the applet, HID and window APIs; the maths library for the
+    # shared code.  EGL is optional and left to the application to link.
+    find_library(MATH_LIBRARY m)
+    mark_as_advanced(MATH_LIBRARY)
+    if (MATH_LIBRARY)
+        target_link_libraries(glfw PRIVATE "${MATH_LIBRARY}")
+        list(APPEND glfw_PKG_LIBS "-lm")
+    endif()
+    target_link_libraries(glfw PRIVATE nx)
+    list(APPEND glfw_PKG_LIBS "-lnx")
 endif()
 
 if (GLFW_BUILD_COCOA)
