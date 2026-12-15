@@ -142,6 +142,9 @@ information on what to include when reporting a bug.
    (#2130)
  - Added `GLFW_X11_ONTHESPOT` init hint for using on-the-spot input method
    style on X11 (#2130)
+ - Bugfix: Fixed stale gamepad mapping data when parsing mappings
+ - [Linux] Bugfix: Non-joystick input devices were incorrectly detected as
+   joysticks on Raspberry PI OS (#2730)
 
 
 ## Contact

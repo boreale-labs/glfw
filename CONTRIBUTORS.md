@@ -109,6 +109,7 @@ video tutorials.
  - Björn Hempel
  - Matthew Henry
  - heromyth
+ - Jochen Heizmann
  - Lucas Hinderberger
  - Paul Holden
  - Hajime Hoshi
@@ -277,6 +278,7 @@ video tutorials.
  - Elviss Strazdins
  - Paul Sultana
  - Nathan Sweet
+ - Ruben Sørensen
  - TTK-Bandit
  - Nuno Teixeira
  - Jared Tiala
