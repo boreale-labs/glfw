@@ -151,6 +151,23 @@ static GLFWbool modeIsGood(CGDisplayModeRef mode)
     return GLFW_TRUE;
 }
 
+// Every display mode, the HiDPI ones included: without
+// kCGDisplayShowDuplicateLowResolutionModes a Retina display's scaled modes are only
+// listed at 1x, so its current mode (e.g. 1512x982 points at 2x) is missing and
+// setting the closest one switches the display to another resolution and scale
+//
+static CFArrayRef copyAllDisplayModes(CGDirectDisplayID displayID)
+{
+    const void* keys[] = { kCGDisplayShowDuplicateLowResolutionModes };
+    const void* values[] = { kCFBooleanTrue };
+    CFDictionaryRef options = CFDictionaryCreate(NULL, keys, values, 1,
+                                                 &kCFTypeDictionaryKeyCallBacks,
+                                                 &kCFTypeDictionaryValueCallBacks);
+    CFArrayRef modes = CGDisplayCopyAllDisplayModes(displayID, options);
+    CFRelease(options);
+    return modes;
+}
+
 // Convert Core Graphics display mode to GLFW video mode
 //
 static GLFWvidmode vidmodeFromCGDisplayMode(CGDisplayModeRef mode,
@@ -314,15 +331,19 @@ void _glfwPollMonitorsCocoa(void)
                _glfw.monitorCount * sizeof(_GLFWmonitor*));
     }
 
+    NSArray* screens = [NSScreen screens];
     for (uint32_t i = 0;  i < displayCount;  i++)
     {
         if (CGDisplayIsAsleep(displays[i]))
             continue;
 
+        if (CGDisplayMirrorsDisplay(displays[i]) != kCGNullDirectDisplay)
+           continue;
+
         const uint32_t unitNumber = CGDisplayUnitNumber(displays[i]);
         NSScreen* screen = nil;
 
-        for (screen in [NSScreen screens])
+        for (screen in screens)
         {
             NSNumber* screenNumber = [screen deviceDescription][@"NSScreenNumber"];
 
@@ -332,6 +353,9 @@ void _glfwPollMonitorsCocoa(void)
             if (CGDisplayUnitNumber([screenNumber unsignedIntValue]) == unitNumber)
                 break;
         }
+        // fallback: when displays are in mirroring mode, only one NSScreen exists
+        if(screen == nil)
+            screen = [[NSScreen screens] firstObject];
 
         // HACK: Compare unit numbers instead of display IDs to work around
         //       display replacement on machines with automatic graphics
@@ -341,6 +365,41 @@ void _glfwPollMonitorsCocoa(void)
         {
             if (disconnected[j] && disconnected[j]->ns.unitNumber == unitNumber)
             {
+                // The same unit may come back with a new display ID, for
+                // example when switching between external and built-in
+                // displays, and the old ID is then no longer valid; it may
+                // even be a different display, such as the built-in one
+                // replacing the placeholder shown while no screen is active
+                if (disconnected[j]->ns.displayID != displays[i])
+                {
+                    _GLFWmonitor* monitor = disconnected[j];
+                    monitor->ns.displayID = displays[i];
+
+                    char* name = getMonitorName(displays[i], screen);
+                    if (name)
+                    {
+                        memset(monitor->name, 0, sizeof(monitor->name));
+                        strncpy(monitor->name, name, sizeof(monitor->name) - 1);
+                        _glfw_free(name);
+                    }
+
+                    const CGSize size = CGDisplayScreenSize(displays[i]);
+                    monitor->widthMM = size.width;
+                    monitor->heightMM = size.height;
+
+                    monitor->ns.fallbackRefreshRate = 0.0;
+                    CGDisplayModeRef mode = CGDisplayCopyDisplayMode(displays[i]);
+                    if (CGDisplayModeGetRefreshRate(mode) == 0.0)
+                        monitor->ns.fallbackRefreshRate = getFallbackRefreshRate(displays[i]);
+                    CGDisplayModeRelease(mode);
+
+                    // Drop state cached from the previous display
+                    _glfw_free(monitor->modes);
+                    monitor->modes = NULL;
+                    monitor->modeCount = 0;
+                    _glfwFreeGammaArrays(&monitor->originalRamp);
+                }
+
                 disconnected[j]->ns.screen = screen;
                 disconnected[j] = NULL;
                 break;
@@ -391,7 +450,7 @@ void _glfwSetVideoModeCocoa(_GLFWmonitor* monitor, const GLFWvidmode* desired)
     if (_glfwCompareVideoModes(&current, best) == 0)
         return;
 
-    CFArrayRef modes = CGDisplayCopyAllDisplayModes(monitor->ns.displayID, NULL);
+    CFArrayRef modes = copyAllDisplayModes(monitor->ns.displayID);
     const CFIndex count = CFArrayGetCount(modes);
     CGDisplayModeRef native = NULL;
 
@@ -403,10 +462,11 @@ void _glfwSetVideoModeCocoa(_GLFWmonitor* monitor, const GLFWvidmode* desired)
 
         const GLFWvidmode mode =
             vidmodeFromCGDisplayMode(dm, monitor->ns.fallbackRefreshRate);
-        if (_glfwCompareVideoModes(best, &mode) == 0)
+        // The HiDPI mode rather than its 1x duplicate of the same size in points
+        if (_glfwCompareVideoModes(best, &mode) == 0 &&
+            (!native || CGDisplayModeGetPixelWidth(dm) > CGDisplayModeGetPixelWidth(native)))
         {
             native = dm;
-            break;
         }
     }
 
@@ -516,7 +576,7 @@ GLFWvidmode* _glfwGetVideoModesCocoa(_GLFWmonitor* monitor, int* count)
 
     *count = 0;
 
-    CFArrayRef modes = CGDisplayCopyAllDisplayModes(monitor->ns.displayID, NULL);
+    CFArrayRef modes = copyAllDisplayModes(monitor->ns.displayID);
     const CFIndex found = CFArrayGetCount(modes);
     GLFWvidmode* result = _glfw_calloc(found, sizeof(GLFWvidmode));
 
