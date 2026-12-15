@@ -146,6 +146,9 @@ information on what to include when reporting a bug.
    cached modes, making video mode and position queries fail (#2160)
  - [Cocoa] Bugfix: Full screen switched a Retina display in a scaled mode to
    another resolution and scale (#1264)
+ - Bugfix: Fixed stale gamepad mapping data when parsing mappings
+ - [Linux] Bugfix: Non-joystick input devices were incorrectly detected as
+   joysticks on Raspberry PI OS (#2730)
 
 
 ## Contact
