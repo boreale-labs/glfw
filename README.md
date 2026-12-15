@@ -29,19 +29,29 @@ which uses it as its desktop window backend.
 
 ## ✨ What the fork adds
 
-- ⌨️ **Input methods (IME)** on Windows, macOS, X11 and Wayland: preedit text,
-  candidate window and its position, input-mode switch (from the
-  [clear-code](https://github.com/clear-code/glfw) work, upstream #2130)
-- 👆 **Touch input** on Windows, X11 and Wayland, without mouse emulation when a
-  touch screen is present
-- 🖥️ **Soft fullscreen** mode on every platform
-- 🌙 **Dark title bar** on Windows (upstream #2228)
-- 🎨 **Wide color gamut** screens rendered correctly on macOS
-- 🔄 **Tracks upstream**: `master` is merged in regularly; fixes and features from
-  upstream pull requests and other forks are cherry-picked with `git cherry-pick -x`
-  (original author and `cherry picked from` line kept)
+- ⌨️ **Input methods (IME)** on Windows, macOS, X11 and Wayland. Type Japanese,
+  Chinese or Korean (or any composed text) straight into your app: the
+  in-progress text (preedit) and the candidate list reach your code through new
+  callbacks, and you decide where the candidate window appears, so text fields
+  feel native. Upstream has no IME support (clear-code work, upstream #2130).
+- 👆 **Touch input** on Windows, X11 and Wayland. Real touch events instead of
+  emulated mouse clicks when a touch screen is present, for touch-first
+  interfaces.
+- 🖥️ **Soft fullscreen** on every platform. A fullscreen window that fills the
+  screen without a video mode switch: instant toggling, no flicker, and alt-tab
+  and multi-monitor setups behave.
+- 🌙 **Dark title bar** on Windows (upstream #2228): windows match a dark UI
+  instead of a bright white bar.
+- 🎨 **Wide color gamut** screens on macOS show colors correctly instead of
+  washed out.
+- 🔄 **Stays current**: upstream `master` is merged in (3.6 development line),
+  and fixes from upstream pull requests and other forks are cherry-picked with
+  `git cherry-pick -x`, so you get upstream fixes that have not shipped yet
+  while authors and origin stay traceable.
 
-The full list of API additions is in the [changelog since 3.5](#changelog-since-35).
+All of it is additive: the existing GLFW API is unchanged, so code written for
+GLFW keeps building. The new API is documented in [`docs/`](docs/) (input
+methods in `input.md`).
 
 ## 📦 Use it
 
@@ -61,7 +71,7 @@ Aurore pulls it in as `library/lib/extern/glfw` and builds it with
 
 The [GLFW documentation](https://www.glfw.org/docs/latest/) covers everything
 upstream; the sources are in [`docs/`](docs/). The additions of this fork are
-documented in `docs/` too (input methods in `input.md`). For Aurore see the
+documented in `docs/` too. For Aurore see the
 [Boréale site](https://boreale.dev/?utm_source=github&utm_medium=readme).
 
 ## 🤝 Contributing
@@ -99,29 +109,3 @@ Modified source versions are marked as such, as the license asks. Part of
 [Aurore](https://github.com/boreale-labs/Aurore).
 
 <sub>This fork is not affiliated with or endorsed by the GLFW project.</sub>
-
-
-## Changelog since 3.5
-
- - Added `glfwSetPreeditCandidateCallback` function and
-   `GLFWpreeditcandidatefun` type for preedit candidates (#2130)
- - Added `glfwGetPreeditCandidate` function to get a preeidt candidate text
-   (#2130)
- - Added `GLFW_MANAGE_PREEDIT_CANDIDATE` init hint for displaying preedit
-   candidates on the application side (supported only on Windows currently)
-   (#2130)
- - Added `glfwSetPreeditCallback` function and `GLFWpreeditfun` type for
-   preedit of input method (#2130)
- - Added `glfwSetIMEStatusCallback` function and `GLFWimestatusfun` type for
-   status of input method (#2130)
- - Added `glfwSetPreeditCursorRectangle` function to set the preedit cursor
-   area that is used to decide the position of the candidate window of input
-   method (#2130)
- - Added `glfwGetPreeditCursorRectangle` function to get the preedit cursor
-   area (#2130)
- - Added `glfwResetPreeditText` function to reset preedit of input method
-   (#2130)
- - Added `GLFW_IME` input mode for `glfwGetInputMode` and `glfwSetInputMode`
-   (#2130)
- - Added `GLFW_X11_ONTHESPOT` init hint for using on-the-spot input method
-   style on X11 (#2130)
