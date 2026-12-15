@@ -266,11 +266,9 @@ typedef DWORD (WINAPI * PFN_XInputGetCapabilities)(DWORD,DWORD,XINPUT_CAPABILITI
 typedef DWORD (WINAPI * PFN_XInputGetCapabilitiesEx)(DWORD,DWORD,DWORD,GLFW_XINPUT_CAPABILITIES_EX*);
 typedef DWORD (WINAPI * PFN_XInputGetState)(DWORD,XINPUT_STATE*);
 typedef DWORD (WINAPI * PFN_XInputSetState)(DWORD,XINPUT_VIBRATION*);
-typedef DWORD (WINAPI * PFN_XInputSetState)(DWORD,XINPUT_VIBRATION*);
 #define XInputGetCapabilities _glfw.win32.xinput.GetCapabilities
 #define XInputGetCapabilitiesEx _glfw.win32.xinput.GetCapabilitiesEx
 #define XInputGetState _glfw.win32.xinput.GetState
-#define XInputSetState _glfw.win32.xinput.SetState
 #define XInputSetState _glfw.win32.xinput.SetState
 #define USB_VENDOR_MICROSOFT                 0x045e
 #define USB_PRODUCT_XBOX360_XUSB_CONTROLLER  0x02a1 // XUSB driver software PID
@@ -508,7 +506,6 @@ typedef struct _GLFWlibraryWin32
         PFN_XInputGetCapabilities       GetCapabilities;
         PFN_XInputGetCapabilitiesEx     GetCapabilitiesEx;
         PFN_XInputGetState              GetState;
-        PFN_XInputSetState              SetState;
         PFN_XInputSetState              SetState;
     } xinput;
 
