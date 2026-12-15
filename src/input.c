@@ -85,12 +85,29 @@ static _GLFWmapping* findMapping(const char* guid)
 static GLFWbool isValidElementForJoystick(const _GLFWmapelement* e,
                                           const _GLFWjoystick* js)
 {
-    if (e->type == _GLFW_JOYSTICK_HATBIT && (e->index >> 4) >= js->hatCount)
-        return GLFW_FALSE;
-    else if (e->type == _GLFW_JOYSTICK_BUTTON && e->index >= js->buttonCount)
-        return GLFW_FALSE;
-    else if (e->type == _GLFW_JOYSTICK_AXIS && e->index >= js->axisCount)
-        return GLFW_FALSE;
+    if (e->type == _GLFW_JOYSTICK_HATBIT)
+    {
+        if ((e->index >> 4) >= js->hatCount)
+            return GLFW_TRUE; // ignore, not fail
+    }
+
+    if (e->type == _GLFW_JOYSTICK_BUTTON)
+    {
+        if (e->index == (uint8_t)-1)
+            return GLFW_TRUE;
+
+        if (e->index >= js->buttonCount)
+            return GLFW_TRUE;
+    }
+
+    if (e->type == _GLFW_JOYSTICK_AXIS)
+    {
+        if (e->index == (uint8_t)-1)
+            return GLFW_TRUE;
+
+        if (e->index >= js->axisCount)
+            return GLFW_TRUE;
+    }
 
     return GLFW_TRUE;
 }
@@ -124,6 +141,8 @@ static _GLFWmapping* findValidMapping(const _GLFWjoystick* js)
 //
 static GLFWbool parseMapping(_GLFWmapping* mapping, const char* string)
 {
+    memset(mapping, 0, sizeof(*mapping));
+
     const char* c = string;
     size_t i, length;
     struct
@@ -1422,11 +1441,8 @@ GLFWAPI void* glfwGetJoystickUserPointer(int jid)
 GLFWAPI GLFWjoystickfun glfwSetJoystickCallback(GLFWjoystickfun cbfun)
 {
     _GLFW_REQUIRE_INIT_OR_RETURN(NULL);
-
-    if (!initJoysticks())
-        return NULL;
-
     _GLFW_SWAP(GLFWjoystickfun, _glfw.callbacks.joystick, cbfun);
+    initJoysticks();
     return cbfun;
 }
 
@@ -1559,6 +1575,8 @@ GLFWAPI int glfwGetGamepadState(int jid, GLFWgamepadstate* state)
     assert(state != NULL);
 
     memset(state, 0, sizeof(GLFWgamepadstate));
+    state->axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] = -1.0f;
+    state->axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] = -1.0f;
 
     _GLFW_REQUIRE_INIT_OR_RETURN(GLFW_FALSE);
 

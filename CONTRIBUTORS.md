@@ -109,6 +109,7 @@ video tutorials.
  - Björn Hempel
  - Matthew Henry
  - heromyth
+ - Jochen Heizmann
  - Lucas Hinderberger
  - Paul Holden
  - Hajime Hoshi
@@ -124,6 +125,7 @@ video tutorials.
  - JannikGM
  - Erik S. V. Jansson
  - jjYBdx4IL
+ - Daniel Johansson
  - Peter Johnson
  - Toni Jovanoski
  - Arseny Kapoulkine
@@ -198,10 +200,12 @@ video tutorials.
  - F. Nedelec
  - n3rdopolis
  - Kristian Nielsen
+ - Thor Gabelgaard Nielsen
  - Joel Niemelä
  - Victor Nova
  - Kamil Nowakowski
  - onox
+ - Randall C. O'Reilly
  - Denis Ovod
  - Ozzy
  - Andri Pálsson
@@ -277,6 +281,7 @@ video tutorials.
  - Elviss Strazdins
  - Paul Sultana
  - Nathan Sweet
+ - Ruben Sørensen
  - TTK-Bandit
  - Nuno Teixeira
  - Jared Tiala

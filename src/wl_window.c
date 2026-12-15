@@ -827,7 +827,13 @@ static void xdgSurfaceHandleConfigure(void* userData,
         _glfwInputWindowMaximize(window, window->wl.maximized);
     }
 
-    window->wl.fullscreen = window->wl.pending.fullscreen;
+    GLFWbool damaged = GLFW_FALSE;
+
+    if (window->wl.fullscreen != window->wl.pending.fullscreen)
+    {
+        window->wl.fullscreen = window->wl.pending.fullscreen;
+        damaged = GLFW_TRUE;
+    }
 
     int width  = window->wl.pending.width;
     int height = window->wl.pending.height;
@@ -848,10 +854,11 @@ static void xdgSurfaceHandleConfigure(void* userData,
     if (resizeWindow(window, width, height))
     {
         _glfwInputWindowSize(window, window->wl.width, window->wl.height);
-
-        if (window->wl.visible)
-            _glfwInputWindowDamage(window);
+        damaged = GLFW_TRUE;
     }
+
+    if (damaged && window->wl.visible)
+        _glfwInputWindowDamage(window);
 
     if (!window->wl.visible)
     {
@@ -1059,47 +1066,56 @@ static GLFWbool createLibdecorFrame(_GLFWwindow* window)
 
 static void updateXdgSizeLimits(_GLFWwindow* window)
 {
-    int minwidth, minheight, maxwidth, maxheight;
+    int minwidth = 0, minheight = 0;
+    int maxwidth = 0, maxheight = 0;
+    GLFWbool setMin = GLFW_FALSE, setMax = GLFW_FALSE;
 
     if (window->resizable)
     {
-        if (window->minwidth == GLFW_DONT_CARE || window->minheight == GLFW_DONT_CARE)
-            minwidth = minheight = 0;
-        else
+        if (window->minwidth != GLFW_DONT_CARE && window->minheight != GLFW_DONT_CARE)
         {
-            minwidth  = window->minwidth;
+            minwidth = window->minwidth;
             minheight = window->minheight;
-
-            if (window->wl.fallback.decorations)
-            {
-                minwidth  += GLFW_BORDER_SIZE * 2;
-                minheight += GLFW_CAPTION_HEIGHT + GLFW_BORDER_SIZE;
-            }
+            setMin = GLFW_TRUE;
         }
 
-        if (window->maxwidth == GLFW_DONT_CARE || window->maxheight == GLFW_DONT_CARE)
-            maxwidth = maxheight = 0;
-        else
+        if (window->maxwidth != GLFW_DONT_CARE && window->maxheight != GLFW_DONT_CARE)
         {
-            maxwidth  = window->maxwidth;
+            maxwidth = window->maxwidth;
             maxheight = window->maxheight;
+            setMax = GLFW_TRUE;
+        }
 
-            if (window->wl.fallback.decorations)
+        if (window->wl.fallback.decorations)
+        {
+            if (setMin)
             {
-                maxwidth  += GLFW_BORDER_SIZE * 2;
+                minwidth += GLFW_BORDER_SIZE * 2;
+                minheight += GLFW_CAPTION_HEIGHT + GLFW_BORDER_SIZE;
+            }
+
+            if (setMax)
+            {
+                maxwidth += GLFW_BORDER_SIZE * 2;
                 maxheight += GLFW_CAPTION_HEIGHT + GLFW_BORDER_SIZE;
             }
         }
     }
     else
     {
+        // Non-resizable: lock to current size
         minwidth = maxwidth = window->wl.width;
         minheight = maxheight = window->wl.height;
+        setMin = setMax = GLFW_TRUE;
     }
 
-    xdg_toplevel_set_min_size(window->wl.xdg.toplevel, minwidth, minheight);
-    xdg_toplevel_set_max_size(window->wl.xdg.toplevel, maxwidth, maxheight);
+    if (setMin)
+        xdg_toplevel_set_min_size(window->wl.xdg.toplevel, minwidth, minheight);
+
+    if (setMax)
+        xdg_toplevel_set_max_size(window->wl.xdg.toplevel, maxwidth, maxheight);
 }
+
 
 static GLFWbool createXdgShellObjects(_GLFWwindow* window)
 {
@@ -1267,6 +1283,9 @@ static GLFWbool createNativeSurface(_GLFWwindow* window,
 static void setCursorImage(_GLFWwindow* window,
                            _GLFWcursorWayland* cursorWayland)
 {
+    if (!_glfw.wl.pointer)
+        return;
+    
     struct itimerspec timer = {0};
     struct wl_cursor* wlCursor = cursorWayland->cursor;
     struct wl_cursor_image* image;
@@ -1275,7 +1294,10 @@ static void setCursorImage(_GLFWwindow* window,
     int scale = 1;
 
     if (!wlCursor)
+    {
         buffer = cursorWayland->buffer;
+        scale = window->wl.bufferScale;
+    }
     else
     {
         if (window->wl.bufferScale > 1 && cursorWayland->cursorHiDPI)
@@ -1284,7 +1306,10 @@ static void setCursorImage(_GLFWwindow* window,
             scale = 2;
         }
 
-        image = wlCursor->images[cursorWayland->currentImage];
+        if (!wlCursor->image_count)
+            return;
+
+        image = wlCursor->images[cursorWayland->currentImage % wlCursor->image_count];
         buffer = wl_cursor_image_get_buffer(image);
         if (!buffer)
             return;
@@ -1319,11 +1344,21 @@ static void incrementCursorImage(void)
     if (window->wl.surface != _glfw.wl.pointerSurface)
         return;
 
+    if (window->cursorMode == GLFW_CURSOR_HIDDEN ||
+        window->cursorMode == GLFW_CURSOR_DISABLED)
+        return;
+
     _GLFWcursor* cursor = window->cursor;
     if (cursor && cursor->wl.cursor)
     {
+        struct wl_cursor* wlCursor = cursor->wl.cursor;
+        if (window->wl.bufferScale > 1 && cursor->wl.cursorHiDPI)
+            wlCursor = cursor->wl.cursorHiDPI;
+        if (!wlCursor || !wlCursor->image_count)
+            return;
+
         cursor->wl.currentImage += 1;
-        cursor->wl.currentImage %= cursor->wl.cursor->image_count;
+        cursor->wl.currentImage %= wlCursor->image_count;
         setCursorImage(window, &cursor->wl);
     }
 }
@@ -1896,11 +1931,11 @@ static void keyboardHandleKeymap(void* userData,
 
     // Look up the preferred locale, falling back to "C" as default.
     locale = getenv("LC_ALL");
-    if (!locale)
+    if (!locale || strlen(locale) == 0)
         locale = getenv("LC_CTYPE");
-    if (!locale)
+    if (!locale || strlen(locale) == 0)
         locale = getenv("LANG");
-    if (!locale)
+    if (!locale || strlen(locale) == 0)
         locale = "C";
 
     composeTable =
@@ -1912,10 +1947,15 @@ static void keyboardHandleKeymap(void* userData,
             xkb_compose_state_new(composeTable, XKB_COMPOSE_STATE_NO_FLAGS);
         xkb_compose_table_unref(composeTable);
         if (composeState)
-            _glfw.wl.xkb.composeState = composeState;
+		{
+            xkb_compose_state_unref(_glfw.wl.xkb.composeState);
+			_glfw.wl.xkb.composeState = composeState;
+		}
         else
+		{
             _glfwInputError(GLFW_PLATFORM_ERROR,
                             "Wayland: Failed to create XKB compose state");
+		}
     }
     else
     {
@@ -2263,6 +2303,17 @@ static void seatHandleCapabilities(void* userData,
     }
     else if (!(caps & WL_SEAT_CAPABILITY_POINTER) && _glfw.wl.pointer)
     {
+        if (_glfw.wl.cursorTimerfd >= 0)
+        {
+            struct itimerspec timer = {0};
+            timerfd_settime(_glfw.wl.cursorTimerfd, 0, &timer, NULL);
+        }
+
+        if (_glfw.wl.pointerSurface)
+            processPointerLeaveSurface(_glfw.wl.pointerSurface);
+
+        memset(&_glfw.wl.pending, 0, sizeof(_glfw.wl.pending));
+
         if (wl_pointer_get_version(_glfw.wl.pointer) >= WL_POINTER_RELEASE_SINCE_VERSION)
             wl_pointer_release(_glfw.wl.pointer);
         else
@@ -2335,9 +2386,23 @@ static void dataOfferHandleOffer(void* userData,
     }
 }
 
+static void dataOfferHandleSourceActions(void* userData,
+                                         struct wl_data_offer* offer,
+                                         uint32_t sourceActions)
+{
+}
+
+static void dataOfferHandleAction(void* userData,
+                                  struct wl_data_offer* offer,
+                                  uint32_t dndAction)
+{
+}
+
 static const struct wl_data_offer_listener dataOfferListener =
 {
-    dataOfferHandleOffer
+    dataOfferHandleOffer,
+    dataOfferHandleSourceActions,
+    dataOfferHandleAction
 };
 
 static void dataDeviceHandleDataOffer(void* userData,
@@ -2429,6 +2494,13 @@ static void dataDeviceHandleMotion(void* userData,
                                    wl_fixed_t x,
                                    wl_fixed_t y)
 {
+    if (!_glfw.wl.dragFocus)
+        return;
+
+    _GLFWwindow* window = _glfw.wl.dragFocus;
+    window->wl.cursorPosX = wl_fixed_to_double(x);
+    window->wl.cursorPosY = wl_fixed_to_double(y);
+    _glfwInputCursorPos(window, window->wl.cursorPosX, window->wl.cursorPosY);
 }
 
 static void dataDeviceHandleDrop(void* userData,
@@ -3588,6 +3660,9 @@ void _glfwSetCursorModeWayland(_GLFWwindow* window, int mode)
 
 const char* _glfwGetScancodeNameWayland(int scancode)
 {
+    if (!_glfw.wl.xkb.state || !_glfw.wl.xkb.keymap)
+        return NULL;
+
     if (scancode < 0 || scancode > 255)
     {
         _glfwInputError(GLFW_INVALID_VALUE,
@@ -4298,6 +4373,29 @@ GLFWAPI struct wl_surface* glfwGetWaylandWindow(GLFWwindow* handle)
     assert(window != NULL);
 
     return window->wl.surface;
+}
+
+GLFWAPI struct xdg_toplevel* glfwGetWaylandToplevel(GLFWwindow* handle)
+{
+    _GLFW_REQUIRE_INIT_OR_RETURN(NULL);
+    _GLFWwindow* window = (_GLFWwindow*) handle;
+    assert(window != NULL);
+
+    if (_glfw.wl.libdecor.context && window->wl.libdecor.frame)
+    {
+        extern void* dlsym(void* handle, const char* symbol);
+
+        PFN_libdecor_frame_get_xdg_toplevel real_libdecor_get_toplevel = 
+            (PFN_libdecor_frame_get_xdg_toplevel)dlsym(_glfw.wl.libdecor.handle, 
+                                                       "libdecor_frame_get_xdg_toplevel");
+
+        if (real_libdecor_get_toplevel)
+        {
+            return real_libdecor_get_toplevel(window->wl.libdecor.frame);
+        }
+    }
+
+    return window->wl.xdg.toplevel;    
 }
 
 #endif // _GLFW_WAYLAND
