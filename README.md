@@ -138,6 +138,8 @@ information on what to include when reporting a bug.
    area (#2130)
  - Added `glfwResetPreeditText` function to reset preedit of input method
    (#2130)
+ - Added `glfwSetTextInputFocus` function to set application text input
+   focus for input method handling (#2130)
  - Added `GLFW_IME` input mode for `glfwGetInputMode` and `glfwSetInputMode`
    (#2130)
  - Added `GLFW_X11_ONTHESPOT` init hint for using on-the-spot input method
@@ -150,6 +152,10 @@ information on what to include when reporting a bug.
  - Bugfix: Fixed stale gamepad mapping data when parsing mappings
  - [Linux] Bugfix: Non-joystick input devices were incorrectly detected as
    joysticks on Raspberry PI OS (#2730)
+ - [Wayland, Win32] Bugfix: Text committed by the input method was dropped
+   when the application only set a character-with-modifiers callback
+ - [Linux] Removed the link-time dependency on Fontconfig used by the input
+   method code
 
 
 ## Contact

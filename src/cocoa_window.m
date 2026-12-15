@@ -629,7 +629,14 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
     if (![self hasMarkedText])
         _glfwInputKey(window, key, [event keyCode], GLFW_PRESS, mods);
 
-    [self interpretKeyEvents:@[event]];
+    if (!window->textInputFocusInitialized || window->textInputFocus)
+        [self interpretKeyEvents:@[event]];
+    else
+    {
+        NSString* characters = [event characters];
+        if (characters)
+            [self insertText:characters replacementRange:[self selectedRange]];
+    }
 }
 
 - (void)flagsChanged:(NSEvent *)event
@@ -2129,6 +2136,12 @@ void _glfwResetPreeditTextCocoa(_GLFWwindow* window)
     [window->ns.view unmarkText];
 
     } // autoreleasepool
+}
+
+void _glfwSetTextInputFocusCocoa(_GLFWwindow* window, GLFWbool focused)
+{
+    if (!focused)
+        _glfwResetPreeditTextCocoa(window);
 }
 
 void _glfwSetIMEStatusCocoa(_GLFWwindow* window, int active)

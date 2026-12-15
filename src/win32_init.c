@@ -174,6 +174,8 @@ static GLFWbool loadLibraries(void)
             _glfwPlatformGetModuleSymbol(_glfw.win32.imm32.instance, "ImmGetCompositionStringW");
         _glfw.win32.imm32.ImmGetContext_ = (PFN_ImmGetContext)
             _glfwPlatformGetModuleSymbol(_glfw.win32.imm32.instance, "ImmGetContext");
+        _glfw.win32.imm32.ImmAssociateContext_ = (PFN_ImmAssociateContext)
+            _glfwPlatformGetModuleSymbol(_glfw.win32.imm32.instance, "ImmAssociateContext");
         _glfw.win32.imm32.ImmGetConversionStatus_ = (PFN_ImmGetConversionStatus)
             _glfwPlatformGetModuleSymbol(_glfw.win32.imm32.instance, "ImmGetConversionStatus");
         _glfw.win32.imm32.ImmGetDescriptionW_ = (PFN_ImmGetDescriptionW)
@@ -636,6 +638,7 @@ GLFWbool _glfwConnectWin32(int platformID, _GLFWplatform* platform)
         .getClipboardString = _glfwGetClipboardStringWin32,
         .updatePreeditCursorRectangle = _glfwUpdatePreeditCursorRectangleWin32,
         .resetPreeditText = _glfwResetPreeditTextWin32,
+        .setTextInputFocus = _glfwSetTextInputFocusWin32,
         .setIMEStatus = _glfwSetIMEStatusWin32,
         .getIMEStatus = _glfwGetIMEStatusWin32,
         .setTouchInput = _glfwSetTouchInputWin32,
