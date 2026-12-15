@@ -125,6 +125,7 @@ video tutorials.
  - JannikGM
  - Erik S. V. Jansson
  - jjYBdx4IL
+ - Daniel Johansson
  - Peter Johnson
  - Toni Jovanoski
  - Arseny Kapoulkine
@@ -204,6 +205,7 @@ video tutorials.
  - Victor Nova
  - Kamil Nowakowski
  - onox
+ - Randall C. O'Reilly
  - Denis Ovod
  - Ozzy
  - Andri Pálsson

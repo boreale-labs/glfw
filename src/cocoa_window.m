@@ -206,6 +206,7 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 @interface GLFWWindowDelegate : NSObject
 {
     _GLFWwindow* window;
+    NSTimer* liveResizeTimer;
 }
 
 - (instancetype)initWithGlfwWindow:(_GLFWwindow *)initWindow;
@@ -221,6 +222,13 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
         window = initWindow;
 
     return self;
+}
+
+- (void)dealloc
+{
+    [liveResizeTimer invalidate];
+    [liveResizeTimer release];
+    [super dealloc];
 }
 
 - (BOOL)windowShouldClose:(id)sender
@@ -262,6 +270,43 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
         window->ns.height = contentRect.size.height;
         _glfwInputWindowSize(window, contentRect.size.width, contentRect.size.height);
     }
+}
+
+- (void)windowWillStartLiveResize:(NSNotification *)notification
+{
+    (void) notification;
+
+    if (liveResizeTimer)
+        return;
+
+    liveResizeTimer = [[NSTimer timerWithTimeInterval:1.0 / 60.0
+                                               target:self
+                                             selector:@selector(liveResizeTimerFired:)
+                                             userInfo:nil
+                                              repeats:YES] retain];
+
+    [[NSRunLoop mainRunLoop] addTimer:liveResizeTimer
+                              forMode:NSEventTrackingRunLoopMode];
+
+    _glfwInputWindowDamage(window);
+}
+
+- (void)windowDidEndLiveResize:(NSNotification *)notification
+{
+    (void) notification;
+
+    [liveResizeTimer invalidate];
+    [liveResizeTimer release];
+    liveResizeTimer = nil;
+
+    _glfwInputWindowDamage(window);
+}
+
+- (void)liveResizeTimerFired:(NSTimer *)timer
+{
+    (void) timer;
+
+    _glfwInputWindowDamage(window);
 }
 
 - (void)windowDidMove:(NSNotification *)notification
@@ -394,6 +439,9 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
     if (window->context.source == GLFW_NATIVE_CONTEXT_API)
         [window->context.nsgl.object update];
 
+    if ([self inLiveResize])
+        return;
+
     _glfwInputWindowDamage(window);
 }
 
@@ -513,9 +561,12 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 - (void)viewDidChangeBackingProperties
 {
     const NSRect contentRect = [window->ns.view frame];
-    const NSRect fbRect = [window->ns.view convertRectToBacking:contentRect];
-    const float xscale = fbRect.size.width / contentRect.size.width;
-    const float yscale = fbRect.size.height / contentRect.size.height;
+    const NSRect backingRect = [window->ns.view convertRectToBacking:contentRect];
+    const NSRect fbRect = window->ns.scaleFramebuffer
+                        ? backingRect
+                        : contentRect;
+    const float xscale = backingRect.size.width / contentRect.size.width;
+    const float yscale = backingRect.size.height / contentRect.size.height;
 
     if (xscale != window->ns.xscale || yscale != window->ns.yscale)
     {
@@ -538,6 +589,11 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 
 - (void)drawRect:(NSRect)rect
 {
+    (void) rect;
+
+    if ([self inLiveResize])
+        return;
+
     _glfwInputWindowDamage(window);
 }
 
@@ -596,6 +652,15 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
         action = GLFW_RELEASE;
 
     _glfwInputKey(window, key, [event keyCode], action, mods);
+
+    _glfwInputKey(window, GLFW_KEY_LEFT_SHIFT   , _glfw.ns.scancodes[GLFW_KEY_LEFT_SHIFT   ], mods & GLFW_MOD_SHIFT   ? GLFW_PRESS : GLFW_RELEASE, mods);
+    _glfwInputKey(window, GLFW_KEY_LEFT_CONTROL , _glfw.ns.scancodes[GLFW_KEY_LEFT_CONTROL ], mods & GLFW_MOD_CONTROL ? GLFW_PRESS : GLFW_RELEASE, mods);
+    _glfwInputKey(window, GLFW_KEY_LEFT_ALT     , _glfw.ns.scancodes[GLFW_KEY_LEFT_ALT     ], mods & GLFW_MOD_ALT     ? GLFW_PRESS : GLFW_RELEASE, mods);
+    _glfwInputKey(window, GLFW_KEY_LEFT_SUPER   , _glfw.ns.scancodes[GLFW_KEY_LEFT_SUPER   ], mods & GLFW_MOD_SUPER   ? GLFW_PRESS : GLFW_RELEASE, mods);
+    _glfwInputKey(window, GLFW_KEY_RIGHT_SHIFT  , _glfw.ns.scancodes[GLFW_KEY_RIGHT_SHIFT  ], mods & GLFW_MOD_SHIFT   ? GLFW_PRESS : GLFW_RELEASE, mods);
+    _glfwInputKey(window, GLFW_KEY_RIGHT_CONTROL, _glfw.ns.scancodes[GLFW_KEY_RIGHT_CONTROL], mods & GLFW_MOD_CONTROL ? GLFW_PRESS : GLFW_RELEASE, mods);
+    _glfwInputKey(window, GLFW_KEY_RIGHT_ALT    , _glfw.ns.scancodes[GLFW_KEY_RIGHT_ALT    ], mods & GLFW_MOD_ALT     ? GLFW_PRESS : GLFW_RELEASE, mods);
+    _glfwInputKey(window, GLFW_KEY_RIGHT_SUPER  , _glfw.ns.scancodes[GLFW_KEY_RIGHT_SUPER  ], mods & GLFW_MOD_SUPER   ? GLFW_PRESS : GLFW_RELEASE, mods);
 }
 
 - (void)keyUp:(NSEvent *)event
@@ -1280,7 +1345,9 @@ void _glfwGetFramebufferSizeCocoa(_GLFWwindow* window, int* width, int* height)
     @autoreleasepool {
 
     const NSRect contentRect = [window->ns.view frame];
-    const NSRect fbRect = [window->ns.view convertRectToBacking:contentRect];
+    const NSRect fbRect = window->ns.scaleFramebuffer
+                        ? [window->ns.view convertRectToBacking:contentRect]
+                        : contentRect;
 
     if (width)
         *width = (int) fbRect.size.width;
@@ -2338,4 +2405,3 @@ GLFWAPI id glfwGetCocoaView(GLFWwindow* handle)
 }
 
 #endif // _GLFW_COCOA
-
