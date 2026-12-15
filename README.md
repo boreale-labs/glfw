@@ -157,9 +157,11 @@ information on what to include when reporting a bug.
    joysticks on Raspberry PI OS (#2730)
  - [Wayland, Win32] Bugfix: Text committed by the input method was dropped
    when the application only set a character-with-modifiers callback
+ - [Wayland] Added cursor shapes through `cursor-shape-v1` (#2825)
+ - [Wayland] Added `glfwSetWindowIcon` through `xdg-toplevel-icon-v1` (#2686)
  - [Linux] Removed the link-time dependency on Fontconfig used by the input
    method code
-
+ - [Wayland] Implement `glfwSetCursorPos` using `pointer-warp-v1`
 
 ## Contact
 
