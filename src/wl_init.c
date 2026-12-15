@@ -129,8 +129,6 @@ static void xkbForwardError(struct xkb_context* context,
 #include "pointer-warp-v1-client-protocol-code.h"
 #undef types
 
-#undef types
-
 static void wmBaseHandlePing(void* userData,
                              struct xdg_wm_base* wmBase,
                              uint32_t serial)
@@ -255,7 +253,6 @@ static void registryHandleGlobal(void* userData,
                              &zwp_text_input_manager_v3_interface,
                              1);
     }
-    else if (strcmp(interface, wp_cursor_shape_manager_v1_interface.name) == 0)
     else if (strcmp(interface, "wp_cursor_shape_manager_v1") == 0)
     {
         _glfw.wl.cursorShapeManager =
@@ -999,7 +996,6 @@ int _glfwInitWayland(void)
         _glfw.wl.touchIDs[i].id = -1;
 
     if (!loadCursorTheme())
-    if (!_glfw.wl.cursorShapeDevice && !loadCursorTheme())
         return GLFW_FALSE;
 
     if (_glfw.wl.seat && _glfw.wl.dataDeviceManager)
