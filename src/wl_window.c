@@ -4066,6 +4066,10 @@ static void relativePointerHandleRelativeMotion(void* userData,
     _glfwInputCursorPos(window, xpos, ypos);
 }
 
+// cursor-shape-v1 refers to the tablet tool interface, which GLFW does not use;
+// this empty definition satisfies the linker
+const struct wl_interface zwp_tablet_tool_v2_interface = {0};
+
 static const struct zwp_relative_pointer_v1_listener relativePointerListener =
 {
     relativePointerHandleRelativeMotion
