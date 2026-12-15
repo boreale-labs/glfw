@@ -142,6 +142,7 @@ information on what to include when reporting a bug.
    (#2130)
  - Added `GLFW_X11_ONTHESPOT` init hint for using on-the-spot input method
    style on X11 (#2130)
+ - Improved CMake reporting of missing X11 build dependencies (#2844)
  - [Cocoa] Bugfix: A monitor whose display ID changed kept the old ID, name and
    cached modes, making video mode and position queries fail (#2160)
  - [Cocoa] Bugfix: Full screen switched a Retina display in a scaled mode to

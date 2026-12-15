@@ -56,21 +56,39 @@
 
 #define _GLFW_XDND_VERSION 5
 
-// Wait for event data to arrive on the X11 display socket
+// Returns the timer value at which a wait started now should give up
+//
+static uint64_t deadlineIn(double seconds)
+{
+    return _glfwPlatformGetTimerValue() +
+           (uint64_t) (seconds * _glfwPlatformGetTimerFrequency());
+}
+
+// Wait for event data to arrive on the X11 display socket until the deadline passes
 // This avoids blocking other threads via the per-display Xlib lock that also
 // covers GLX functions
+// The deadline is checked even when the queue is not empty, so that a caller looking for one
+// specific event cannot be kept waiting forever by unrelated events arriving
 //
-static GLFWbool waitForX11Event(double* timeout)
+static GLFWbool waitForX11Event(uint64_t deadline)
 {
     struct pollfd fd = { ConnectionNumber(_glfw.x11.display), POLLIN };
 
-    while (!XPending(_glfw.x11.display))
+    for (;;)
     {
-        if (!_glfwPollPOSIX(&fd, 1, timeout))
+        const uint64_t now = _glfwPlatformGetTimerValue();
+        if (now >= deadline)
+            return GLFW_FALSE;
+
+        if (XPending(_glfw.x11.display))
+            return GLFW_TRUE;
+
+        double timeout = (double) (deadline - now) /
+                         (double) _glfwPlatformGetTimerFrequency();
+
+        if (!_glfwPollPOSIX(&fd, 1, &timeout))
             return GLFW_FALSE;
     }
-
-    return GLFW_TRUE;
 }
 
 // Wait for event data to arrive on any event file descriptor
@@ -139,14 +157,14 @@ static void drainEmptyEvents(void)
 static GLFWbool waitForVisibilityNotify(_GLFWwindow* window)
 {
     XEvent dummy;
-    double timeout = 0.1;
+    const uint64_t deadline = deadlineIn(0.1);
 
     while (!XCheckTypedWindowEvent(_glfw.x11.display,
                                    window->x11.handle,
                                    VisibilityNotify,
                                    &dummy))
     {
-        if (!waitForX11Event(&timeout))
+        if (!waitForX11Event(deadline))
             return GLFW_FALSE;
     }
 
@@ -1168,6 +1186,14 @@ static const char* getSelectionString(Atom selection)
     _glfw_free(*selectionString);
     *selectionString = NULL;
 
+    XEvent stale;
+    while (XCheckTypedWindowEvent(_glfw.x11.display,
+                                  _glfw.x11.helperWindowHandle,
+                                  SelectionNotify,
+                                  &stale))
+    {
+    }
+
     for (size_t i = 0;  i < targetCount;  i++)
     {
         char* data;
@@ -1175,6 +1201,7 @@ static const char* getSelectionString(Atom selection)
         int actualFormat;
         unsigned long itemCount, bytesAfter;
         XEvent notification, dummy;
+        uint64_t deadline = deadlineIn(0.5);
 
         XConvertSelection(_glfw.x11.display,
                           selection,
@@ -1188,7 +1215,12 @@ static const char* getSelectionString(Atom selection)
                                        SelectionNotify,
                                        &notification))
         {
-            waitForX11Event(NULL);
+            if (!waitForX11Event(deadline))
+            {
+                _glfwInputError(GLFW_PLATFORM_ERROR,
+                                "X11: Timed out waiting for selection owner to convert selection");
+                return NULL;
+            }
         }
 
         if (notification.xselection.property == None)
@@ -1219,12 +1251,21 @@ static const char* getSelectionString(Atom selection)
 
             for (;;)
             {
+                deadline = deadlineIn(0.5);
+
                 while (!XCheckIfEvent(_glfw.x11.display,
                                       &dummy,
                                       isSelPropNewValueNotify,
                                       (XPointer) &notification))
                 {
-                    waitForX11Event(NULL);
+                    if (!waitForX11Event(deadline))
+                    {
+                        _glfwInputError(GLFW_PLATFORM_ERROR,
+                                        "X11: Timed out waiting for incremental selection transfer");
+                        _glfw_free(string);
+                        XFree(data);
+                        return NULL;
+                    }
                 }
 
                 XFree(data);
@@ -1490,6 +1531,14 @@ static void processEvent(XEvent *event)
             const int mods = translateState(event->xkey.state);
             const int plain = !(mods & (GLFW_MOD_CONTROL | GLFW_MOD_ALT));
 
+            // HACK: If the control key modifier is applied, then X[utf8]LookupString()
+            //       will interpret the key press not as (part of) a unicode codepoint,
+            //       but instead as a (fake) ASCII control character.
+            //       We avoid this behaviour by removing the control key modifier before
+            //       handing the key press event to XLookupString().
+            XKeyEvent noctrlkey = event->xkey;
+            noctrlkey.state &= ~ControlMask;
+            
             if (window->x11.ic)
             {
                 // HACK: Do not report the key press events duplicated by XIM
@@ -1516,7 +1565,7 @@ static void processEvent(XEvent *event)
                     char* chars = buffer;
 
                     count = Xutf8LookupString(window->x11.ic,
-                                              &event->xkey,
+                                              &noctrlkey,
                                               buffer, sizeof(buffer) - 1,
                                               NULL, &status);
 
@@ -1524,7 +1573,7 @@ static void processEvent(XEvent *event)
                     {
                         chars = _glfw_calloc(count + 1, 1);
                         count = Xutf8LookupString(window->x11.ic,
-                                                  &event->xkey,
+                                                  &noctrlkey,
                                                   chars, count,
                                                   NULL, &status);
                     }
@@ -1544,7 +1593,7 @@ static void processEvent(XEvent *event)
             else
             {
                 KeySym keysym;
-                XLookupString(&event->xkey, NULL, 0, &keysym, NULL);
+                XLookupString(&noctrlkey, NULL, 0, &keysym, NULL);
 
                 _glfwInputKey(window, key, keycode, GLFW_PRESS, mods);
 
@@ -2130,6 +2179,8 @@ void _glfwPushSelectionToManagerX11(void)
                       _glfw.x11.helperWindowHandle,
                       CurrentTime);
 
+    const uint64_t deadline = deadlineIn(0.5);
+
     for (;;)
     {
         XEvent event;
@@ -2159,7 +2210,12 @@ void _glfwPushSelectionToManagerX11(void)
             }
         }
 
-        waitForX11Event(NULL);
+        if (!waitForX11Event(deadline))
+        {
+            _glfwInputError(GLFW_PLATFORM_ERROR,
+                            "X11: Timed out transferring clipboard to clipboard manager");
+            return;
+        }
     }
 }
 
@@ -2545,7 +2601,7 @@ void _glfwGetWindowFrameSizeX11(_GLFWwindow* window,
         _glfw.x11.NET_REQUEST_FRAME_EXTENTS)
     {
         XEvent event;
-        double timeout = 0.5;
+        const uint64_t deadline = deadlineIn(0.5);
 
         // Ensure _NET_FRAME_EXTENTS is set, allowing glfwGetWindowFrameSize to
         // function before the window is mapped
@@ -2562,7 +2618,7 @@ void _glfwGetWindowFrameSizeX11(_GLFWwindow* window,
                               isFrameExtentsEvent,
                               (XPointer) window))
         {
-            if (!waitForX11Event(&timeout))
+            if (!waitForX11Event(deadline))
             {
                 _glfwInputError(GLFW_PLATFORM_ERROR,
                                 "X11: The window manager has a broken _NET_REQUEST_FRAME_EXTENTS implementation; please report this issue");
@@ -3784,6 +3840,62 @@ GLFWAPI const char* glfwGetX11SelectionString(void)
     }
 
     return getSelectionString(_glfw.x11.PRIMARY);
+}
+
+GLFWAPI xcb_connection_t* glfwGetXCBConnection(void)
+{
+    _GLFW_REQUIRE_INIT_OR_RETURN(NULL);
+
+    if (_glfw.platform.platformID != GLFW_PLATFORM_X11)
+    {
+        _glfwInputError(GLFW_PLATFORM_UNAVAILABLE, "X11: Platform not initialized");
+        return NULL;
+    }
+
+    // Only loaded when the GLFW_X11_XCB_VULKAN_SURFACE init hint is set
+    if (!_glfw.x11.x11xcb.GetXCBConnection)
+    {
+        _glfwInputError(GLFW_FEATURE_UNAVAILABLE,
+                        "X11: XGetXCBConnection from X11-xcb library is not loaded");
+        return NULL;
+    }
+
+    xcb_connection_t* connection = XGetXCBConnection(_glfw.x11.display);
+    if (!connection)
+    {
+        _glfwInputError(GLFW_PLATFORM_ERROR, "X11: Failed to retrieve XCB connection");
+        return NULL;
+    }
+
+    return connection;
+}
+
+GLFWAPI xcb_visualid_t glfwGetXCBVisualID(void)
+{
+    _GLFW_REQUIRE_INIT_OR_RETURN(0);
+
+    if (_glfw.platform.platformID != GLFW_PLATFORM_X11)
+    {
+        _glfwInputError(GLFW_PLATFORM_UNAVAILABLE, "X11: Platform not initialized");
+        return 0;
+    }
+
+    return (xcb_visualid_t) XVisualIDFromVisual(DefaultVisual(_glfw.x11.display,
+                                                              _glfw.x11.screen));
+}
+
+GLFWAPI xcb_window_t glfwGetXCBWindow(GLFWwindow* handle)
+{
+    _GLFWwindow* window = (_GLFWwindow*) handle;
+    _GLFW_REQUIRE_INIT_OR_RETURN(0);
+
+    if (_glfw.platform.platformID != GLFW_PLATFORM_X11)
+    {
+        _glfwInputError(GLFW_PLATFORM_UNAVAILABLE, "X11: Platform not initialized");
+        return 0;
+    }
+
+    return (xcb_window_t) window->x11.handle;
 }
 
 #endif // _GLFW_X11
