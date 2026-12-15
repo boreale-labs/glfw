@@ -100,13 +100,6 @@ static GLFWbool loadLibraries(void)
     _glfw.win32.user32.GetSystemMetricsForDpi_ = (PFN_GetSystemMetricsForDpi)
         _glfwPlatformGetModuleSymbol(_glfw.win32.user32.instance, "GetSystemMetricsForDpi");
 
-    _glfw.win32.dinput8.instance = _glfwPlatformLoadModule("dinput8.dll");
-    if (_glfw.win32.dinput8.instance)
-    {
-        _glfw.win32.dinput8.Create = (PFN_DirectInput8Create)
-            _glfwPlatformGetModuleSymbol(_glfw.win32.dinput8.instance, "DirectInput8Create");
-    }
-
     _glfw.win32.user32.GetTouchInputInfo_ = (PFN_GetTouchInputInfo)
         GetProcAddress(_glfw.win32.user32.instance, "GetTouchInputInfo");
     _glfw.win32.user32.CloseTouchInputHandle_ = (PFN_CloseTouchInputHandle)
@@ -122,33 +115,6 @@ static GLFWbool loadLibraries(void)
         _glfw.win32.user32.UnregisterTouchWindow_)
     {
         _glfw.win32.touch.available = GLFW_TRUE;
-    }
-
-    {
-        int i;
-        const char* names[] =
-        {
-            "xinput1_4.dll",
-            "xinput1_3.dll",
-            "xinput9_1_0.dll",
-            "xinput1_2.dll",
-            "xinput1_1.dll",
-            NULL
-        };
-
-        for (i = 0;  names[i];  i++)
-        {
-            _glfw.win32.xinput.instance = _glfwPlatformLoadModule(names[i]);
-            if (_glfw.win32.xinput.instance)
-            {
-                _glfw.win32.xinput.GetCapabilities = (PFN_XInputGetCapabilities)
-                    _glfwPlatformGetModuleSymbol(_glfw.win32.xinput.instance, "XInputGetCapabilities");
-                _glfw.win32.xinput.GetState = (PFN_XInputGetState)
-                    _glfwPlatformGetModuleSymbol(_glfw.win32.xinput.instance, "XInputGetState");
-
-                break;
-            }
-        }
     }
 
     _glfw.win32.dwmapi.instance = _glfwPlatformLoadModule("dwmapi.dll");
@@ -180,6 +146,23 @@ static GLFWbool loadLibraries(void)
     {
         _glfw.win32.ntdll.RtlVerifyVersionInfo_ = (PFN_RtlVerifyVersionInfo)
             _glfwPlatformGetModuleSymbol(_glfw.win32.ntdll.instance, "RtlVerifyVersionInfo");
+    }
+
+    // Raise the timer resolution to 1 ms so that timed event waits are
+    // consistent (backported from glfw/glfw#2738); undone in terminate
+    _glfw.win32.winmm.instance = _glfwPlatformLoadModule("winmm.dll");
+    if (_glfw.win32.winmm.instance)
+    {
+        _glfw.win32.winmm.timeBeginPeriod_ = (PFN_timeBeginPeriod)
+            _glfwPlatformGetModuleSymbol(_glfw.win32.winmm.instance, "timeBeginPeriod");
+        _glfw.win32.winmm.timeEndPeriod_ = (PFN_timeEndPeriod)
+            _glfwPlatformGetModuleSymbol(_glfw.win32.winmm.instance, "timeEndPeriod");
+
+        if (_glfw.win32.winmm.timeBeginPeriod_ && _glfw.win32.winmm.timeEndPeriod_ &&
+            _glfw.win32.winmm.timeBeginPeriod_(1) == 0)
+        {
+            _glfw.win32.winmm.periodSet = GLFW_TRUE;
+        }
     }
 
     _glfw.win32.imm32.instance = _glfwPlatformLoadModule("imm32.dll");
@@ -528,18 +511,19 @@ void _glfwInputErrorWin32(int error, const char* description)
     WCHAR buffer[_GLFW_MESSAGE_SIZE] = L"";
     char message[_GLFW_MESSAGE_SIZE] = "";
 
+    DWORD lastError = GetLastError();
     FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM |
                        FORMAT_MESSAGE_IGNORE_INSERTS |
                        FORMAT_MESSAGE_MAX_WIDTH_MASK,
                    NULL,
-                   GetLastError() & 0xffff,
+                   lastError & 0xffff,
                    MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
                    buffer,
                    sizeof(buffer) / sizeof(WCHAR),
                    NULL);
     WideCharToMultiByte(CP_UTF8, 0, buffer, -1, message, sizeof(message), NULL, NULL);
 
-    _glfwInputError(error, "%s: %s", description, message);
+    _glfwInputError(error, "%s (0x%lx / %lu): %s", description, lastError, lastError, message);
 }
 
 // Updates key names according to the current keyboard layout
@@ -762,6 +746,9 @@ void _glfwTerminateWin32(void)
     _glfwTerminateEGL();
     _glfwTerminateOSMesa();
 
+    if (_glfw.win32.winmm.periodSet)
+        _glfw.win32.winmm.timeEndPeriod_(1);
+    _glfwPlatformFreeModule(_glfw.win32.winmm.instance);
     _glfwPlatformFreeModule(_glfw.win32.xinput.instance);
     _glfwPlatformFreeModule(_glfw.win32.dinput8.instance);
     _glfwPlatformFreeModule(_glfw.win32.user32.instance);
