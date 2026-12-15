@@ -247,6 +247,8 @@ typedef struct tagTOUCHINPUT
 // winmm.dll function pointer typedefs
 typedef DWORD (WINAPI * PFN_timeGetTime)(void);
 #define timeGetTime _glfw.win32.winmm.GetTime
+typedef UINT (WINAPI * PFN_timeBeginPeriod)(UINT);
+typedef UINT (WINAPI * PFN_timeEndPeriod)(UINT);
 
 // this struct might not defined in XInput headers
 typedef struct
@@ -537,6 +539,13 @@ typedef struct _GLFWlibraryWin32
         HINSTANCE                       instance;
         PFN_RtlVerifyVersionInfo        RtlVerifyVersionInfo_;
     } ntdll;
+
+    struct {
+        HINSTANCE                       instance;
+        PFN_timeBeginPeriod             timeBeginPeriod_;
+        PFN_timeEndPeriod               timeEndPeriod_;
+        GLFWbool                        periodSet;
+    } winmm;
 
     struct {
         HINSTANCE                       instance;

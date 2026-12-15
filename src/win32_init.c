@@ -148,6 +148,23 @@ static GLFWbool loadLibraries(void)
             _glfwPlatformGetModuleSymbol(_glfw.win32.ntdll.instance, "RtlVerifyVersionInfo");
     }
 
+    // Raise the timer resolution to 1 ms so that timed event waits are
+    // consistent (backported from glfw/glfw#2738); undone in terminate
+    _glfw.win32.winmm.instance = _glfwPlatformLoadModule("winmm.dll");
+    if (_glfw.win32.winmm.instance)
+    {
+        _glfw.win32.winmm.timeBeginPeriod_ = (PFN_timeBeginPeriod)
+            _glfwPlatformGetModuleSymbol(_glfw.win32.winmm.instance, "timeBeginPeriod");
+        _glfw.win32.winmm.timeEndPeriod_ = (PFN_timeEndPeriod)
+            _glfwPlatformGetModuleSymbol(_glfw.win32.winmm.instance, "timeEndPeriod");
+
+        if (_glfw.win32.winmm.timeBeginPeriod_ && _glfw.win32.winmm.timeEndPeriod_ &&
+            _glfw.win32.winmm.timeBeginPeriod_(1) == 0)
+        {
+            _glfw.win32.winmm.periodSet = GLFW_TRUE;
+        }
+    }
+
     _glfw.win32.imm32.instance = _glfwPlatformLoadModule("imm32.dll");
     if (_glfw.win32.imm32.instance)
     {
@@ -729,6 +746,9 @@ void _glfwTerminateWin32(void)
     _glfwTerminateEGL();
     _glfwTerminateOSMesa();
 
+    if (_glfw.win32.winmm.periodSet)
+        _glfw.win32.winmm.timeEndPeriod_(1);
+    _glfwPlatformFreeModule(_glfw.win32.winmm.instance);
     _glfwPlatformFreeModule(_glfw.win32.xinput.instance);
     _glfwPlatformFreeModule(_glfw.win32.dinput8.instance);
     _glfwPlatformFreeModule(_glfw.win32.user32.instance);
