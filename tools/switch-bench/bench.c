@@ -69,7 +69,7 @@ static void frames(const char* name, int interval)
 
 int main(void)
 {
-    mkdir("sdmc:/switch/glfw-bench", 0777);
+    mkdir("sdmc:/switch/glfw-bench", 0755);
     out = fopen("sdmc:/switch/glfw-bench/" BENCH_TAG ".txt", "w");
     say("tag %s\n", BENCH_TAG);
 
