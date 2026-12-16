@@ -1,0 +1,70 @@
+name: Switch EGL
+on:
+    pull_request:
+        paths:
+            - 'src/switch_*'
+            - 'src/CMakeLists.txt'
+            - 'CMakeLists.txt'
+            - 'tools/switch-egl-check/**'
+            - '.github/workflows/switch-egl.yml'
+    push:
+        branches: [ aurore ]
+        paths:
+            - 'src/switch_*'
+            - 'tools/switch-egl-check/**'
+            - '.github/workflows/switch-egl.yml'
+    workflow_dispatch:
+permissions:
+    contents: read
+
+jobs:
+    egl-linked:
+        name: EGL is linked (devkitA64)
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        container: devkitpro/devkita64:latest
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+            - name: Install Mesa and the Switch CMake files
+              # pkg.devkitpro.org sometimes answers 403 to CI runners: retry
+              run: |
+                  for i in 1 2 3 4 5; do
+                      dkp-pacman -Syu --noconfirm switch-mesa switch-cmake && exit 0
+                      sleep $((i * 20))
+                  done
+                  exit 1
+
+            - name: Build the backend and a program that names no EGL function
+              run: |
+                  . /etc/profile.d/devkit-env.sh
+                  export PATH=$DEVKITPRO/devkitA64/bin:$PATH
+                  P=$DEVKITPRO/portlibs/switch
+                  cmake -S . -B build -D CMAKE_TOOLCHAIN_FILE=/opt/devkitpro/cmake/Switch.cmake \
+                      -D CMAKE_BUILD_TYPE=Release \
+                      -D GLFW_BUILD_EXAMPLES=OFF -D GLFW_BUILD_TESTS=OFF -D GLFW_BUILD_DOCS=OFF
+                  cmake --build build --parallel
+                  CFLAGS="-O2 -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -ffunction-sections -D__SWITCH__"
+                  LDFLAGS="-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -specs=$DEVKITPRO/libnx/switch.specs -Wl,--gc-sections"
+                  aarch64-none-elf-gcc -c $CFLAGS -Iinclude -I$DEVKITPRO/libnx/include -I$P/include \
+                      tools/switch-egl-check/main.c -o main.o
+                  # The libraries are listed as in any devkitPro build, but no
+                  # --undefined flag forces EGL: only the backend's own
+                  # references can pull libEGL out of the archive
+                  aarch64-none-elf-g++ main.o -o egl-check.elf $LDFLAGS -Lbuild/src -L$P/lib -L$DEVKITPRO/libnx/lib \
+                      -lglfw3 -lEGL -lglapi -ldrm_nouveau -lnx -lm
+                  echo "--- the backend names the libraries"
+                  grep -q 'EGL' build/src/glfw3.pc && grep -q 'ldrm_nouveau' build/src/glfw3.pc
+
+            - name: EGL entry points are defined in the program
+              run: |
+                  . /etc/profile.d/devkit-env.sh
+                  export PATH=$DEVKITPRO/devkitA64/bin:$PATH
+                  for f in eglGetDisplay eglInitialize eglCreateContext eglCreateWindowSurface eglMakeCurrent eglSwapBuffers; do
+                      line=$(aarch64-none-elf-nm egl-check.elf | grep -E " [A-Za-z] $f\$" || true)
+                      echo "$f: ${line:-MISSING}"
+                      case "$line" in
+                          *" T "*|*" t "*) ;;
+                          *) echo "::error::$f is not defined in the linked program"; exit 1 ;;
+                      esac
+                  done

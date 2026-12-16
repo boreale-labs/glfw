@@ -8,6 +8,10 @@ GLFW's [version history](https://www.glfw.org/changelog.html).
    the platform API: applet focus and dock events, gamepad, keys and touch input
    (touch events as well as mouse emulation), EGL contexts through the statically
    linked EGL, system tick timer.  Not yet run on a console
+ - Added `GLFW_SWITCH_FORCE_EGL` CMake option (default on) to the Switch
+   backend: EGL is referenced strongly and linked with glfw (`-lEGL -lglapi
+   -ldrm_nouveau`), so that a context exists without the application naming
+   EGL.  Turn it off for an application that never asks for an EGL context
  - Added `glfwSetJoystickRumble` function for the two rumble motors of a
    joystick (XInput on Windows, force feedback on Linux; not on macOS)
    (#57, #1678)
