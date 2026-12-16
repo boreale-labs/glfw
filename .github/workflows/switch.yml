@@ -1,0 +1,82 @@
+name: Switch
+on:
+    pull_request:
+        paths:
+            - 'src/switch_*'
+            - 'src/CMakeLists.txt'
+            - 'CMakeLists.txt'
+            - 'tools/switch-bench/**'
+            - '.github/workflows/switch.yml'
+    push:
+        branches: [ aurore ]
+        paths:
+            - 'src/switch_*'
+            - 'tools/switch-bench/**'
+            - '.github/workflows/switch.yml'
+    workflow_dispatch:
+permissions:
+    contents: read
+
+jobs:
+    build-switch:
+        name: Switch (devkitA64)
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        container: devkitpro/devkita64:latest
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+            - name: Install the devkitPro port and Mesa
+              run: dkp-pacman -Syu --noconfirm switch-glfw switch-mesa switch-cmake
+
+            - name: Build the fork's Switch backend
+              run: |
+                  cmake -S . -B build-fork \
+                      -D CMAKE_TOOLCHAIN_FILE=/opt/devkitpro/cmake/Switch.cmake \
+                      -D CMAKE_BUILD_TYPE=Release \
+                      -D GLFW_BUILD_EXAMPLES=OFF -D GLFW_BUILD_TESTS=OFF -D GLFW_BUILD_DOCS=OFF
+                  cmake --build build-fork --parallel
+
+            - name: Build the benchmark against both
+              run: |
+                  . /etc/profile.d/devkit-env.sh
+                  export PATH=$DEVKITPRO/devkitA64/bin:$DEVKITPRO/tools/bin:$PATH
+                  P=$DEVKITPRO/portlibs/switch
+                  CFLAGS="-O2 -g -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -ffunction-sections -D__SWITCH__ -DGLAD_GL_IMPLEMENTATION"
+                  LDFLAGS="-specs=$DEVKITPRO/libnx/switch.specs -g -Wl,--gc-sections"
+                  LIBS="-lEGL -lglapi -ldrm_nouveau -lnx -lm"
+                  mkdir -p out
+                  src=tools/switch-bench/bench.c
+                  # devkitPro port (GLFW 3.3)
+                  aarch64-none-elf-gcc $CFLAGS -DBENCH_TAG='"devkitpro"' -Ideps -I$DEVKITPRO/libnx/include -I$P/include \
+                      $src -o out/bench-devkitpro.elf $LDFLAGS -L$P/lib -L$DEVKITPRO/libnx/lib -lglfw3 $LIBS
+                  # this fork
+                  aarch64-none-elf-gcc $CFLAGS -DBENCH_TAG='"fork"' -Ideps -Iinclude -I$DEVKITPRO/libnx/include -I$P/include \
+                      $src -o out/bench-fork.elf $LDFLAGS -Lbuild-fork/src -L$P/lib -L$DEVKITPRO/libnx/lib -lglfw3 $LIBS
+                  for t in devkitpro fork; do elf2nro out/bench-$t.elf out/bench-$t.nro; done
+
+            - name: Sizes
+              run: |
+                  . /etc/profile.d/devkit-env.sh
+                  export PATH=$DEVKITPRO/devkitA64/bin:$PATH
+                  P=$DEVKITPRO/portlibs/switch
+                  {
+                      echo "## libglfw3.a (text/data/bss, bytes)"
+                      echo "devkitPro port:"; aarch64-none-elf-size -t $P/lib/libglfw3.a | tail -1
+                      echo "fork:"; aarch64-none-elf-size -t build-fork/src/libglfw3.a | tail -1
+                      echo "## Archive file size"
+                      ls -l $P/lib/libglfw3.a build-fork/src/libglfw3.a
+                      echo "## Benchmark ELF sections"
+                      aarch64-none-elf-size out/bench-devkitpro.elf out/bench-fork.elf
+                      echo "## NRO size"
+                      ls -l out/*.nro
+                      echo "## devkitPro GLFW version"
+                      dkp-pacman -Q switch-glfw
+                  } | tee out/sizes.txt | tee -a "$GITHUB_STEP_SUMMARY"
+
+            - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+              with:
+                  name: switch-bench
+                  path: |
+                      out/*.nro
+                      out/sizes.txt
