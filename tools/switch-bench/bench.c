@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <fcntl.h>
 
 #ifndef BENCH_TAG
 #define BENCH_TAG "bench"
@@ -70,7 +71,9 @@ static void frames(const char* name, int interval)
 int main(void)
 {
     mkdir("sdmc:/switch/glfw-bench", 0755);
-    out = fopen("sdmc:/switch/glfw-bench/" BENCH_TAG ".txt", "w");
+    int fd = open("sdmc:/switch/glfw-bench/" BENCH_TAG ".txt",
+                  O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    out = fd >= 0 ? fdopen(fd, "w") : NULL;
     say("tag %s\n", BENCH_TAG);
 
     double m0 = used_mib();
