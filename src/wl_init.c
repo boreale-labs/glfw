@@ -51,6 +51,9 @@
 #include "idle-inhibit-unstable-v1-client-protocol.h"
 #include "text-input-unstable-v1-client-protocol.h"
 #include "text-input-unstable-v3-client-protocol.h"
+#include "cursor-shape-v1-client-protocol.h"
+#include "xdg-toplevel-icon-v1-client-protocol.h"
+#include "pointer-warp-v1-client-protocol.h"
 
 // NOTE: Versions of wayland-scanner prior to 1.17.91 named every global array of
 //       wl_interface pointers 'types', making it impossible to combine several unmodified
@@ -113,6 +116,18 @@ static void xkbForwardError(struct xkb_context* context,
         _glfwInputError(GLFW_PLATFORM_ERROR, "xkbcommon: %s", description);
     }
 }
+
+#define types _glfw_cursor_shape_types
+#include "cursor-shape-v1-client-protocol-code.h"
+#undef types
+
+#define types _glfw_toplevel_icon_types
+#include "xdg-toplevel-icon-v1-client-protocol-code.h"
+#undef types
+
+#define types _glfw_pointer_warp_types
+#include "pointer-warp-v1-client-protocol-code.h"
+#undef types
 
 static void wmBaseHandlePing(void* userData,
                              struct xdg_wm_base* wmBase,
@@ -237,6 +252,27 @@ static void registryHandleGlobal(void* userData,
             wl_registry_bind(registry, name,
                              &zwp_text_input_manager_v3_interface,
                              1);
+    }
+    else if (strcmp(interface, "wp_cursor_shape_manager_v1") == 0)
+    {
+        _glfw.wl.cursorShapeManager =
+            wl_registry_bind(registry, name,
+                             &wp_cursor_shape_manager_v1_interface,
+                             1);
+    }
+    else if (strcmp(interface, xdg_toplevel_icon_manager_v1_interface.name) == 0)
+    {
+        _glfw.wl.toplevelIconManager =
+            wl_registry_bind(registry, name,
+                             &xdg_toplevel_icon_manager_v1_interface,
+                             1);
+    }
+    else if (strcmp(interface, "wp_pointer_warp_v1") == 0)
+    {
+        _glfw.wl.pointerWarp =
+            wl_registry_bind(registry, name,
+                            &wp_pointer_warp_v1_interface,
+                            1);
     }
 }
 
@@ -496,12 +532,14 @@ GLFWbool _glfwConnectWayland(int platformID, _GLFWplatform* platform)
         .pollJoystick = _glfwPollJoystickLinux,
         .getMappingName = _glfwGetMappingNameLinux,
         .updateGamepadGUID = _glfwUpdateGamepadGUIDLinux,
+        .setJoystickRumble = _glfwSetJoystickRumbleLinux,
 #else
         .initJoysticks = _glfwInitJoysticksNull,
         .terminateJoysticks = _glfwTerminateJoysticksNull,
         .pollJoystick = _glfwPollJoystickNull,
         .getMappingName = _glfwGetMappingNameNull,
         .updateGamepadGUID = _glfwUpdateGamepadGUIDNull,
+        .setJoystickRumble = _glfwSetJoystickRumbleNull,
 #endif
         .freeMonitor = _glfwFreeMonitorWayland,
         .getMonitorPos = _glfwGetMonitorPosWayland,
@@ -1054,6 +1092,14 @@ void _glfwTerminateWayland(void)
         zwp_text_input_manager_v1_destroy(_glfw.wl.textInputManagerV1);
     if (_glfw.wl.textInputManagerV3)
         zwp_text_input_manager_v3_destroy(_glfw.wl.textInputManagerV3);
+    if (_glfw.wl.cursorShapeManager)
+        wp_cursor_shape_manager_v1_destroy(_glfw.wl.cursorShapeManager);
+    if (_glfw.wl.cursorShapeDevice)
+        wp_cursor_shape_device_v1_destroy(_glfw.wl.cursorShapeDevice);
+    if (_glfw.wl.toplevelIconManager)
+        xdg_toplevel_icon_manager_v1_destroy(_glfw.wl.toplevelIconManager);
+    if (_glfw.wl.pointerWarp)
+        wp_pointer_warp_v1_destroy(_glfw.wl.pointerWarp);
     if (_glfw.wl.registry)
         wl_registry_destroy(_glfw.wl.registry);
     if (_glfw.wl.display)

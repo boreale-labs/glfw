@@ -1003,6 +1003,22 @@ terminated.
 The initial value of the pointer is `NULL`.
 
 
+### Joystick rumble {#joystick_rumble}
+
+Joysticks with two rumble motors can be made to vibrate with @ref
+glfwSetJoystickRumble.  The first intensity is for the low-frequency motor and
+the second for the high-frequency one, both between zero and one.
+
+```c
+glfwSetJoystickRumble(GLFW_JOYSTICK_1, 0.5f, 0.0f);
+```
+
+The effect plays until it is changed, so stop it by setting both intensities to
+zero.  The function returns `GLFW_FALSE` if the joystick is not connected or
+cannot vibrate.  It is implemented for XInput devices on Windows and for force
+feedback devices on Linux; on macOS it always returns `GLFW_FALSE`.
+
+
 ### Joystick configuration changes {#joystick_event}
 
 If you wish to be notified when a joystick is connected or disconnected, set

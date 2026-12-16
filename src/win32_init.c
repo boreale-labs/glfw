@@ -651,6 +651,7 @@ GLFWbool _glfwConnectWin32(int platformID, _GLFWplatform* platform)
         .pollJoystick = _glfwPollJoystickWin32,
         .getMappingName = _glfwGetMappingNameWin32,
         .updateGamepadGUID = _glfwUpdateGamepadGUIDWin32,
+        .setJoystickRumble = _glfwSetJoystickRumbleWin32,
         .freeMonitor = _glfwFreeMonitorWin32,
         .getMonitorPos = _glfwGetMonitorPosWin32,
         .getMonitorContentScale = _glfwGetMonitorContentScaleWin32,

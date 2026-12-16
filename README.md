@@ -125,6 +125,9 @@ information on what to include when reporting a bug.
    the platform API: applet focus and dock events, gamepad, keys and touch input
    (touch events as well as mouse emulation), EGL contexts through the statically
    linked EGL, system tick timer.  Not yet run on a console
+ - Added `glfwSetJoystickRumble` function for the two rumble motors of a
+   joystick (XInput on Windows, force feedback on Linux; not on macOS)
+   (#57, #1678)
  - Added `glfwSetPreeditCandidateCallback` function and
    `GLFWpreeditcandidatefun` type for preedit candidates (#2130)
  - Added `glfwGetPreeditCandidate` function to get a preeidt candidate text
@@ -162,9 +165,11 @@ information on what to include when reporting a bug.
    joysticks on Raspberry PI OS (#2730)
  - [Wayland, Win32] Bugfix: Text committed by the input method was dropped
    when the application only set a character-with-modifiers callback
+ - [Wayland] Added cursor shapes through `cursor-shape-v1` (#2825)
+ - [Wayland] Added `glfwSetWindowIcon` through `xdg-toplevel-icon-v1` (#2686)
  - [Linux] Removed the link-time dependency on Fontconfig used by the input
    method code
-
+ - [Wayland] Implement `glfwSetCursorPos` using `pointer-warp-v1`
 
 ## Contact
 

@@ -546,6 +546,7 @@ GLFWbool _glfwConnectCocoa(int platformID, _GLFWplatform* platform)
         .pollJoystick = _glfwPollJoystickCocoa,
         .getMappingName = _glfwGetMappingNameCocoa,
         .updateGamepadGUID = _glfwUpdateGamepadGUIDCocoa,
+        .setJoystickRumble = _glfwSetJoystickRumbleCocoa,
         .freeMonitor = _glfwFreeMonitorCocoa,
         .getMonitorPos = _glfwGetMonitorPosCocoa,
         .getMonitorContentScale = _glfwGetMonitorContentScaleCocoa,

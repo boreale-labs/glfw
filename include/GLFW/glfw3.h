@@ -3518,9 +3518,9 @@ GLFWAPI void glfwSetWindowTitle(GLFWwindow* window, const char* title);
  *
  *  [bundle-guide]: https://developer.apple.com/library/mac/documentation/CoreFoundation/Conceptual/CFBundles/
  *
- *  @remark __Wayland:__ There is no existing protocol to change an icon, the
- *  window will thus inherit the one defined in the application's desktop file.
- *  This function will emit @ref GLFW_FEATURE_UNAVAILABLE.
+ *  @remark @wayland This only works on compositors implementing the XDG toplevel icon protocol.
+ *  This function will emit @ref GLFW_FEATURE_UNAVAILABLE if this protocol is not available.
+ *  The icon must be square. Otherwise @ref GLFW_INVALID_VALUE will be emited.
  *
  *  @thread_safety This function must only be called from the main thread.
  *
@@ -5153,8 +5153,9 @@ GLFWAPI void glfwGetCursorPos(GLFWwindow* window, double* xpos, double* ypos);
  *  @errors Possible errors include @ref GLFW_NOT_INITIALIZED, @ref
  *  GLFW_PLATFORM_ERROR and @ref GLFW_FEATURE_UNAVAILABLE (see remarks).
  *
- *  @remark __Wayland:__ This function will only work when the cursor mode is
- *  `GLFW_CURSOR_DISABLED`, otherwise it will emit @ref GLFW_FEATURE_UNAVAILABLE.
+ *  @remark __Wayland:__ This function will only work if the compositor
+ *  supports `pointer-warp-v1`, otherwise it will emit @ref
+ *  GLFW_FEATURE_UNAVAILABLE.
  *
  *  @thread_safety This function must only be called from the main thread.
  *
@@ -6324,6 +6325,42 @@ GLFWAPI const char* glfwGetGamepadName(int jid);
  *  @ingroup input
  */
 GLFWAPI int glfwGetGamepadState(int jid, GLFWgamepadstate* state);
+
+/*! @brief Sets the intensity of a joystick's rumble effect.
+ *
+ *  This function sends vibration data to joysticks that have two rumble
+ *  motors: a low-frequency (slow, strong) one and a high-frequency (fast,
+ *  weak) one.  Each intensity is between 0.0 (off) and 1.0 (maximum) and
+ *  values outside that range are clamped.  The effect plays until it is set
+ *  again, so pass zero for both motors to stop it.
+ *
+ *  If the joystick is not connected or cannot vibrate, this function returns
+ *  `GLFW_FALSE` without generating an error.
+ *
+ *  @param[in] jid The [joystick](@ref joysticks) to vibrate.
+ *  @param[in] slowMotor The intensity of the low-frequency motor.
+ *  @param[in] fastMotor The intensity of the high-frequency motor.
+ *  @return `GLFW_TRUE` if the effect was sent, or `GLFW_FALSE` otherwise.
+ *
+ *  @errors Possible errors include @ref GLFW_NOT_INITIALIZED and @ref
+ *  GLFW_INVALID_ENUM.
+ *
+ *  @thread_safety This function must only be called from the main thread.
+ *
+ *  @note @win32 Only XInput devices can vibrate.
+ *
+ *  @note @linux The joystick device must be writable and its driver must
+ *  support force feedback rumble.
+ *
+ *  @note @macos Not implemented; this function always returns `GLFW_FALSE`.
+ *
+ *  @sa @ref joystick_rumble
+ *
+ *  @since Added in version 3.6.
+ *
+ *  @ingroup input
+ */
+GLFWAPI int glfwSetJoystickRumble(int jid, float slowMotor, float fastMotor);
 
 /*! @brief Sets the clipboard to the specified string.
  *

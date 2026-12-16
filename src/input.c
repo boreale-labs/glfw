@@ -1696,6 +1696,39 @@ GLFWAPI GLFWtouchfun glfwSetTouchCallback(GLFWwindow* handle, GLFWtouchfun cbfun
     return cbfun;
 }
 
+GLFWAPI int glfwSetJoystickRumble(int jid, float slowMotor, float fastMotor)
+{
+    _GLFWjoystick* js;
+
+    assert(jid >= GLFW_JOYSTICK_1);
+    assert(jid <= GLFW_JOYSTICK_LAST);
+
+    _GLFW_REQUIRE_INIT_OR_RETURN(GLFW_FALSE);
+
+    if (jid < 0 || jid > GLFW_JOYSTICK_LAST)
+    {
+        _glfwInputError(GLFW_INVALID_ENUM, "Invalid joystick ID %i", jid);
+        return GLFW_FALSE;
+    }
+
+    js = _glfw.joysticks + jid;
+    if (!js->connected)
+        return GLFW_FALSE;
+
+    // NaN fails both comparisons and is treated as no vibration
+    if (!(slowMotor > 0.f))
+        slowMotor = 0.f;
+    else if (slowMotor > 1.f)
+        slowMotor = 1.f;
+
+    if (!(fastMotor > 0.f))
+        fastMotor = 0.f;
+    else if (fastMotor > 1.f)
+        fastMotor = 1.f;
+
+    return _glfw.platform.setJoystickRumble(js, slowMotor, fastMotor);
+}
+
 GLFWAPI void glfwSetClipboardString(GLFWwindow* handle, const char* string)
 {
     assert(string != NULL);
