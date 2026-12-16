@@ -55,7 +55,11 @@ jobs:
                   # this fork
                   aarch64-none-elf-gcc -c $CFLAGS -DBENCH_TAG='"fork"' -Ideps -Iinclude -I$DEVKITPRO/libnx/include -I$P/include \
                       $src -o out/bench-fork.o
-                  aarch64-none-elf-g++ out/bench-fork.o -o out/bench-fork.elf $LDFLAGS -Lbuild-fork/src -L$P/lib -L$DEVKITPRO/libnx/lib -lglfw3 $LIBS
+                  # The fork's backend only references EGL weakly, which does not pull
+                  # the members of libEGL out of the archive: force them.
+                  FORCE=""
+                  for f in eglGetConfigAttrib eglGetConfigs eglGetDisplay eglGetError eglInitialize eglTerminate eglBindAPI eglCreateContext eglDestroySurface eglDestroyContext eglCreateWindowSurface eglCreatePbufferSurface eglMakeCurrent eglSwapBuffers eglSwapInterval eglQueryString eglGetProcAddress; do FORCE="$FORCE -Wl,--undefined=$f"; done
+                  aarch64-none-elf-g++ out/bench-fork.o -o out/bench-fork.elf $FORCE $LDFLAGS -Lbuild-fork/src -L$P/lib -L$DEVKITPRO/libnx/lib -lglfw3 $LIBS
                   for t in devkitpro fork; do elf2nro out/bench-$t.elf out/bench-$t.nro; done
 
             - name: Sizes
