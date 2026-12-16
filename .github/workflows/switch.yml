@@ -48,11 +48,14 @@ jobs:
                   mkdir -p out
                   src=tools/switch-bench/bench.c
                   # devkitPro port (GLFW 3.3)
-                  aarch64-none-elf-gcc $CFLAGS -DBENCH_TAG='"devkitpro"' -Ideps -I$DEVKITPRO/libnx/include -I$P/include \
-                      $src -o out/bench-devkitpro.elf $LDFLAGS -L$P/lib -L$DEVKITPRO/libnx/lib -lglfw3 $LIBS
+                  aarch64-none-elf-gcc -c $CFLAGS -DBENCH_TAG='"devkitpro"' -Ideps -I$DEVKITPRO/libnx/include -I$P/include \
+                      $src -o out/bench-devkitpro.o
+                  # Mesa is C++: link with g++ for the standard library
+                  aarch64-none-elf-g++ out/bench-devkitpro.o -o out/bench-devkitpro.elf $LDFLAGS -L$P/lib -L$DEVKITPRO/libnx/lib -lglfw3 $LIBS
                   # this fork
-                  aarch64-none-elf-gcc $CFLAGS -DBENCH_TAG='"fork"' -Ideps -Iinclude -I$DEVKITPRO/libnx/include -I$P/include \
-                      $src -o out/bench-fork.elf $LDFLAGS -Lbuild-fork/src -L$P/lib -L$DEVKITPRO/libnx/lib -lglfw3 $LIBS
+                  aarch64-none-elf-gcc -c $CFLAGS -DBENCH_TAG='"fork"' -Ideps -Iinclude -I$DEVKITPRO/libnx/include -I$P/include \
+                      $src -o out/bench-fork.o
+                  aarch64-none-elf-g++ out/bench-fork.o -o out/bench-fork.elf $LDFLAGS -Lbuild-fork/src -L$P/lib -L$DEVKITPRO/libnx/lib -lglfw3 $LIBS
                   for t in devkitpro fork; do elf2nro out/bench-$t.elf out/bench-$t.nro; done
 
             - name: Sizes
