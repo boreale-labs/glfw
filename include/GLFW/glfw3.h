@@ -1367,6 +1367,13 @@ extern "C" {
 #define GLFW_PLATFORM_WAYLAND       0x00060003
 #define GLFW_PLATFORM_X11           0x00060004
 #define GLFW_PLATFORM_NULL          0x00060005
+/*! @brief Nintendo Switch (libnx) platform.
+ *
+ *  Boreale fork only; the value is outside the range GLFW uses.
+ *
+ *  @ingroup init
+ */
+#define GLFW_PLATFORM_SWITCH        0x00068001
 /*! @} */
 
 /* Reserved platform define for external Emscripten ports: 0x00060006
@@ -2617,7 +2624,8 @@ GLFWAPI GLFWerrorfun glfwSetErrorCallback(GLFWerrorfun callback);
  *
  *  This function returns the platform that was selected during initialization.  The
  *  returned value will be one of `GLFW_PLATFORM_WIN32`, `GLFW_PLATFORM_COCOA`,
- *  `GLFW_PLATFORM_WAYLAND`, `GLFW_PLATFORM_X11` or `GLFW_PLATFORM_NULL`.
+ *  `GLFW_PLATFORM_WAYLAND`, `GLFW_PLATFORM_X11`, `GLFW_PLATFORM_NULL` or
+ *  `GLFW_PLATFORM_SWITCH`.
  *
  *  @return The currently selected platform, or zero if an error occurred.
  *
@@ -2638,7 +2646,8 @@ GLFWAPI int glfwGetPlatform(void);
  *
  *  This function returns whether the library was compiled with support for the specified
  *  platform.  The platform must be one of `GLFW_PLATFORM_WIN32`, `GLFW_PLATFORM_COCOA`,
- *  `GLFW_PLATFORM_WAYLAND`, `GLFW_PLATFORM_X11` or `GLFW_PLATFORM_NULL`.
+ *  `GLFW_PLATFORM_WAYLAND`, `GLFW_PLATFORM_X11`, `GLFW_PLATFORM_NULL` or
+ *  `GLFW_PLATFORM_SWITCH`.
  *
  *  @param[in] platform The platform to query.
  *  @return `GLFW_TRUE` if the platform is supported, or `GLFW_FALSE` otherwise.

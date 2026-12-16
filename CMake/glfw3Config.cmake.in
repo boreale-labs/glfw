@@ -1,3 +1,6 @@
 include(CMakeFindDependencyMacro)
-find_dependency(Threads)
+# libnx provides pthreads itself
+if (NOT NINTENDO_SWITCH)
+    find_dependency(Threads)
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/glfw3Targets.cmake")
