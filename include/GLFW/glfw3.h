@@ -6317,6 +6317,42 @@ GLFWAPI const char* glfwGetGamepadName(int jid);
  */
 GLFWAPI int glfwGetGamepadState(int jid, GLFWgamepadstate* state);
 
+/*! @brief Sets the intensity of a joystick's rumble effect.
+ *
+ *  This function sends vibration data to joysticks that have two rumble
+ *  motors: a low-frequency (slow, strong) one and a high-frequency (fast,
+ *  weak) one.  Each intensity is between 0.0 (off) and 1.0 (maximum) and
+ *  values outside that range are clamped.  The effect plays until it is set
+ *  again, so pass zero for both motors to stop it.
+ *
+ *  If the joystick is not connected or cannot vibrate, this function returns
+ *  `GLFW_FALSE` without generating an error.
+ *
+ *  @param[in] jid The [joystick](@ref joysticks) to vibrate.
+ *  @param[in] slowMotor The intensity of the low-frequency motor.
+ *  @param[in] fastMotor The intensity of the high-frequency motor.
+ *  @return `GLFW_TRUE` if the effect was sent, or `GLFW_FALSE` otherwise.
+ *
+ *  @errors Possible errors include @ref GLFW_NOT_INITIALIZED and @ref
+ *  GLFW_INVALID_ENUM.
+ *
+ *  @thread_safety This function must only be called from the main thread.
+ *
+ *  @note @win32 Only XInput devices can vibrate.
+ *
+ *  @note @linux The joystick device must be writable and its driver must
+ *  support force feedback rumble.
+ *
+ *  @note @macos Not implemented; this function always returns `GLFW_FALSE`.
+ *
+ *  @sa @ref joystick_rumble
+ *
+ *  @since Added in version 3.6.
+ *
+ *  @ingroup input
+ */
+GLFWAPI int glfwSetJoystickRumble(int jid, float slowMotor, float fastMotor);
+
 /*! @brief Sets the clipboard to the specified string.
  *
  *  This function sets the system clipboard to the specified, UTF-8 encoded

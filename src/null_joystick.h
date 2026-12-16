@@ -27,6 +27,7 @@
 GLFWbool _glfwInitJoysticksNull(void);
 void _glfwTerminateJoysticksNull(void);
 GLFWbool _glfwPollJoystickNull(_GLFWjoystick* js, int mode);
+GLFWbool _glfwSetJoystickRumbleNull(_GLFWjoystick* js, float slowMotor, float fastMotor);
 const char* _glfwGetMappingNameNull(void);
 void _glfwUpdateGamepadGUIDNull(char* guid);
 

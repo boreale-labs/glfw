@@ -41,6 +41,7 @@ typedef struct _GLFWjoystickLinux
     int                     absMap[ABS_CNT];
     struct input_absinfo    absInfo[ABS_CNT];
     int                     hats[4][2];
+    struct ff_effect*       rumble;
 } _GLFWjoystickLinux;
 
 // Linux-specific joystick API data
@@ -59,6 +60,7 @@ void _glfwDetectJoystickConnectionLinux(void);
 GLFWbool _glfwInitJoysticksLinux(void);
 void _glfwTerminateJoysticksLinux(void);
 GLFWbool _glfwPollJoystickLinux(_GLFWjoystick* js, int mode);
+GLFWbool _glfwSetJoystickRumbleLinux(_GLFWjoystick* js, float slowMotor, float fastMotor);
 const char* _glfwGetMappingNameLinux(void);
 void _glfwUpdateGamepadGUIDLinux(char* guid);
 

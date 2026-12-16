@@ -45,6 +45,12 @@ GLFWbool _glfwPollJoystickNull(_GLFWjoystick* js, int mode)
     return GLFW_FALSE;
 }
 
+GLFWbool _glfwSetJoystickRumbleNull(_GLFWjoystick* js,
+                                    float slowMotor, float fastMotor)
+{
+    return GLFW_FALSE;
+}
+
 const char* _glfwGetMappingNameNull(void)
 {
     return "";
