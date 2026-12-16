@@ -33,6 +33,8 @@ cmake_dependent_option(GLFW_BUILD_WAYLAND "Build support for Wayland" ON "UNIX;N
 # (which defines NINTENDO_SWITCH).  It is the only backend of such a build.
 cmake_dependent_option(GLFW_BUILD_SWITCH "Build support for the Nintendo Switch (libnx)" ON
                        "NINTENDO_SWITCH" OFF)
+cmake_dependent_option(GLFW_SWITCH_FORCE_EGL "Link EGL into applications of the Nintendo Switch backend" ON
+                       "GLFW_BUILD_SWITCH" OFF)
 
 cmake_dependent_option(GLFW_USE_HYBRID_HPG "Force use of high-performance GPU on hybrid systems" OFF
                        "WIN32" OFF)

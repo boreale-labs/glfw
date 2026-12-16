@@ -162,12 +162,21 @@ endif()
 
 if (GLFW_BUILD_SWITCH)
     # libnx for the applet, HID and window APIs; the maths library for the
-    # shared code.  EGL is optional and left to the application to link.
+    # shared code.  EGL is linked unless GLFW_SWITCH_FORCE_EGL is OFF, in
+    # which case it is optional and left to the application.
     find_library(MATH_LIBRARY m)
     mark_as_advanced(MATH_LIBRARY)
     if (MATH_LIBRARY)
         target_link_libraries(glfw PRIVATE "${MATH_LIBRARY}")
         list(APPEND glfw_PKG_LIBS "-lm")
+    endif()
+    if (GLFW_SWITCH_FORCE_EGL)
+        # Strong references to EGL (see switch_module.c), resolved from
+        # Mesa; order matters for static libraries.  The linker uses the C++
+        # driver, Mesa needing the standard library
+        target_compile_definitions(glfw PRIVATE _GLFW_SWITCH_FORCE_EGL)
+        target_link_libraries(glfw PRIVATE EGL glapi drm_nouveau)
+        list(APPEND glfw_PKG_LIBS "-lEGL" "-lglapi" "-ldrm_nouveau")
     endif()
     target_link_libraries(glfw PRIVATE nx)
     list(APPEND glfw_PKG_LIBS "-lnx")
