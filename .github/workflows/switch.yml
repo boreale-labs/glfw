@@ -43,7 +43,7 @@ jobs:
                   export PATH=$DEVKITPRO/devkitA64/bin:$DEVKITPRO/tools/bin:$PATH
                   P=$DEVKITPRO/portlibs/switch
                   CFLAGS="-O2 -g -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -ffunction-sections -D__SWITCH__ -DGLAD_GL_IMPLEMENTATION"
-                  LDFLAGS="-specs=$DEVKITPRO/libnx/switch.specs -g -Wl,--gc-sections"
+                  LDFLAGS="-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -specs=$DEVKITPRO/libnx/switch.specs -g -Wl,--gc-sections"
                   LIBS="-lEGL -lglapi -ldrm_nouveau -lnx -lm"
                   mkdir -p out
                   src=tools/switch-bench/bench.c
