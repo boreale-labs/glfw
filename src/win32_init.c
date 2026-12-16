@@ -174,6 +174,8 @@ static GLFWbool loadLibraries(void)
             _glfwPlatformGetModuleSymbol(_glfw.win32.imm32.instance, "ImmGetCompositionStringW");
         _glfw.win32.imm32.ImmGetContext_ = (PFN_ImmGetContext)
             _glfwPlatformGetModuleSymbol(_glfw.win32.imm32.instance, "ImmGetContext");
+        _glfw.win32.imm32.ImmAssociateContext_ = (PFN_ImmAssociateContext)
+            _glfwPlatformGetModuleSymbol(_glfw.win32.imm32.instance, "ImmAssociateContext");
         _glfw.win32.imm32.ImmGetConversionStatus_ = (PFN_ImmGetConversionStatus)
             _glfwPlatformGetModuleSymbol(_glfw.win32.imm32.instance, "ImmGetConversionStatus");
         _glfw.win32.imm32.ImmGetDescriptionW_ = (PFN_ImmGetDescriptionW)
@@ -375,6 +377,9 @@ static LRESULT CALLBACK helperWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LP
 
             break;
         }
+        case WM_NULL:
+            _glfw.newEventsRcvd = GLFW_TRUE;
+            return 0;
     }
 
     return DefWindowProcW(hWnd, uMsg, wParam, lParam);
@@ -636,6 +641,7 @@ GLFWbool _glfwConnectWin32(int platformID, _GLFWplatform* platform)
         .getClipboardString = _glfwGetClipboardStringWin32,
         .updatePreeditCursorRectangle = _glfwUpdatePreeditCursorRectangleWin32,
         .resetPreeditText = _glfwResetPreeditTextWin32,
+        .setTextInputFocus = _glfwSetTextInputFocusWin32,
         .setIMEStatus = _glfwSetIMEStatusWin32,
         .getIMEStatus = _glfwGetIMEStatusWin32,
         .setTouchInput = _glfwSetTouchInputWin32,
@@ -645,6 +651,7 @@ GLFWbool _glfwConnectWin32(int platformID, _GLFWplatform* platform)
         .pollJoystick = _glfwPollJoystickWin32,
         .getMappingName = _glfwGetMappingNameWin32,
         .updateGamepadGUID = _glfwUpdateGamepadGUIDWin32,
+        .setJoystickRumble = _glfwSetJoystickRumbleWin32,
         .freeMonitor = _glfwFreeMonitorWin32,
         .getMonitorPos = _glfwGetMonitorPosWin32,
         .getMonitorContentScale = _glfwGetMonitorContentScaleWin32,

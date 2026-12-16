@@ -1367,6 +1367,13 @@ extern "C" {
 #define GLFW_PLATFORM_WAYLAND       0x00060003
 #define GLFW_PLATFORM_X11           0x00060004
 #define GLFW_PLATFORM_NULL          0x00060005
+/*! @brief Nintendo Switch (libnx) platform.
+ *
+ *  Boreale fork only; the value is outside the range GLFW uses.
+ *
+ *  @ingroup init
+ */
+#define GLFW_PLATFORM_SWITCH        0x00068001
 /*! @} */
 
 /* Reserved platform define for external Emscripten ports: 0x00060006
@@ -2617,7 +2624,8 @@ GLFWAPI GLFWerrorfun glfwSetErrorCallback(GLFWerrorfun callback);
  *
  *  This function returns the platform that was selected during initialization.  The
  *  returned value will be one of `GLFW_PLATFORM_WIN32`, `GLFW_PLATFORM_COCOA`,
- *  `GLFW_PLATFORM_WAYLAND`, `GLFW_PLATFORM_X11` or `GLFW_PLATFORM_NULL`.
+ *  `GLFW_PLATFORM_WAYLAND`, `GLFW_PLATFORM_X11`, `GLFW_PLATFORM_NULL` or
+ *  `GLFW_PLATFORM_SWITCH`.
  *
  *  @return The currently selected platform, or zero if an error occurred.
  *
@@ -2638,7 +2646,8 @@ GLFWAPI int glfwGetPlatform(void);
  *
  *  This function returns whether the library was compiled with support for the specified
  *  platform.  The platform must be one of `GLFW_PLATFORM_WIN32`, `GLFW_PLATFORM_COCOA`,
- *  `GLFW_PLATFORM_WAYLAND`, `GLFW_PLATFORM_X11` or `GLFW_PLATFORM_NULL`.
+ *  `GLFW_PLATFORM_WAYLAND`, `GLFW_PLATFORM_X11`, `GLFW_PLATFORM_NULL` or
+ *  `GLFW_PLATFORM_SWITCH`.
  *
  *  @param[in] platform The platform to query.
  *  @return `GLFW_TRUE` if the platform is supported, or `GLFW_FALSE` otherwise.
@@ -3509,9 +3518,9 @@ GLFWAPI void glfwSetWindowTitle(GLFWwindow* window, const char* title);
  *
  *  [bundle-guide]: https://developer.apple.com/library/mac/documentation/CoreFoundation/Conceptual/CFBundles/
  *
- *  @remark __Wayland:__ There is no existing protocol to change an icon, the
- *  window will thus inherit the one defined in the application's desktop file.
- *  This function will emit @ref GLFW_FEATURE_UNAVAILABLE.
+ *  @remark @wayland This only works on compositors implementing the XDG toplevel icon protocol.
+ *  This function will emit @ref GLFW_FEATURE_UNAVAILABLE if this protocol is not available.
+ *  The icon must be square. Otherwise @ref GLFW_INVALID_VALUE will be emited.
  *
  *  @thread_safety This function must only be called from the main thread.
  *
@@ -5144,8 +5153,9 @@ GLFWAPI void glfwGetCursorPos(GLFWwindow* window, double* xpos, double* ypos);
  *  @errors Possible errors include @ref GLFW_NOT_INITIALIZED, @ref
  *  GLFW_PLATFORM_ERROR and @ref GLFW_FEATURE_UNAVAILABLE (see remarks).
  *
- *  @remark __Wayland:__ This function will only work when the cursor mode is
- *  `GLFW_CURSOR_DISABLED`, otherwise it will emit @ref GLFW_FEATURE_UNAVAILABLE.
+ *  @remark __Wayland:__ This function will only work if the compositor
+ *  supports `pointer-warp-v1`, otherwise it will emit @ref
+ *  GLFW_FEATURE_UNAVAILABLE.
  *
  *  @thread_safety This function must only be called from the main thread.
  *
@@ -5363,6 +5373,43 @@ GLFWAPI void glfwSetPreeditCursorRectangle(GLFWwindow* window, int x, int y, int
  *  @ingroup input
  */
 GLFWAPI void glfwResetPreeditText(GLFWwindow* window);
+
+/*! @brief Sets whether the application is in a text input context.
+ *
+ *  This function tells GLFW whether the specified window is currently handling
+ *  application text input, such as a chat box, text field, search box, rename
+ *  dialog or editor.  Text input focus is separate from native window focus.
+ *
+ *  Pass `GLFW_TRUE` when the application enters a text input context and
+ *  `GLFW_FALSE` when it leaves that context.  This does not turn the IME on or
+ *  off, switch input languages or force a specific platform input source.
+ *
+ *  For compatibility, applications that never call this function keep the same
+ *  platform text input behavior as before this API was introduced.  Once this
+ *  function is called for a window, the application is responsible for
+ *  notifying GLFW when text input begins and ends.
+ *
+ *  This function is related to but distinct from `GLFW_IME`.  Applications
+ *  should normally prefer this function unless they specifically need
+ *  platform-dependent IME state control.
+ *
+ *  @param[in] window The window whose text input focus state to set.
+ *  @param[in] focused `GLFW_TRUE` to enter text input focus, or `GLFW_FALSE`
+ *  to leave it.
+ *
+ *  @errors Possible errors include @ref GLFW_NOT_INITIALIZED and @ref
+ *  GLFW_PLATFORM_ERROR.
+ *
+ *  @thread_safety This function must only be called from the main thread.
+ *
+ *  @sa @ref ime_support
+ *  @sa @ref glfwSetInputMode
+ *
+ *  @since Added in GLFW 3.X.
+ *
+ *  @ingroup input
+ */
+GLFWAPI void glfwSetTextInputFocus(GLFWwindow* window, int focused);
 
 /*! @brief Returns the preedit candidate.
  *
@@ -6278,6 +6325,42 @@ GLFWAPI const char* glfwGetGamepadName(int jid);
  *  @ingroup input
  */
 GLFWAPI int glfwGetGamepadState(int jid, GLFWgamepadstate* state);
+
+/*! @brief Sets the intensity of a joystick's rumble effect.
+ *
+ *  This function sends vibration data to joysticks that have two rumble
+ *  motors: a low-frequency (slow, strong) one and a high-frequency (fast,
+ *  weak) one.  Each intensity is between 0.0 (off) and 1.0 (maximum) and
+ *  values outside that range are clamped.  The effect plays until it is set
+ *  again, so pass zero for both motors to stop it.
+ *
+ *  If the joystick is not connected or cannot vibrate, this function returns
+ *  `GLFW_FALSE` without generating an error.
+ *
+ *  @param[in] jid The [joystick](@ref joysticks) to vibrate.
+ *  @param[in] slowMotor The intensity of the low-frequency motor.
+ *  @param[in] fastMotor The intensity of the high-frequency motor.
+ *  @return `GLFW_TRUE` if the effect was sent, or `GLFW_FALSE` otherwise.
+ *
+ *  @errors Possible errors include @ref GLFW_NOT_INITIALIZED and @ref
+ *  GLFW_INVALID_ENUM.
+ *
+ *  @thread_safety This function must only be called from the main thread.
+ *
+ *  @note @win32 Only XInput devices can vibrate.
+ *
+ *  @note @linux The joystick device must be writable and its driver must
+ *  support force feedback rumble.
+ *
+ *  @note @macos Not implemented; this function always returns `GLFW_FALSE`.
+ *
+ *  @sa @ref joystick_rumble
+ *
+ *  @since Added in version 3.6.
+ *
+ *  @ingroup input
+ */
+GLFWAPI int glfwSetJoystickRumble(int jid, float slowMotor, float fastMotor);
 
 /*! @brief Sets the clipboard to the specified string.
  *

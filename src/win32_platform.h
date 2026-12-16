@@ -265,9 +265,11 @@ typedef struct
 typedef DWORD (WINAPI * PFN_XInputGetCapabilities)(DWORD,DWORD,XINPUT_CAPABILITIES*);
 typedef DWORD (WINAPI * PFN_XInputGetCapabilitiesEx)(DWORD,DWORD,DWORD,GLFW_XINPUT_CAPABILITIES_EX*);
 typedef DWORD (WINAPI * PFN_XInputGetState)(DWORD,XINPUT_STATE*);
+typedef DWORD (WINAPI * PFN_XInputSetState)(DWORD,XINPUT_VIBRATION*);
 #define XInputGetCapabilities _glfw.win32.xinput.GetCapabilities
 #define XInputGetCapabilitiesEx _glfw.win32.xinput.GetCapabilitiesEx
 #define XInputGetState _glfw.win32.xinput.GetState
+#define XInputSetState _glfw.win32.xinput.SetState
 #define USB_VENDOR_MICROSOFT                 0x045e
 #define USB_PRODUCT_XBOX360_XUSB_CONTROLLER  0x02a1 // XUSB driver software PID
 
@@ -321,6 +323,7 @@ typedef LONG (WINAPI * PFN_RtlVerifyVersionInfo)(OSVERSIONINFOEXW*,ULONG,ULONGLO
 typedef DWORD  (WINAPI * PFN_ImmGetCandidateListW)(HIMC,DWORD,LPCANDIDATELIST,DWORD);
 typedef LONG (WINAPI * PFN_ImmGetCompositionStringW)(HIMC,DWORD,LPVOID,DWORD);
 typedef HIMC (WINAPI * PFN_ImmGetContext)(HWND);
+typedef HIMC (WINAPI * PFN_ImmAssociateContext)(HWND,HIMC);
 typedef BOOL (WINAPI * PFN_ImmGetConversionStatus)(HIMC,LPDWORD,LPDWORD);
 typedef UINT (WINAPI * PFN_ImmGetDescriptionW)(HKL,LPWSTR,UINT);
 typedef BOOL (WINAPI * PFN_ImmGetOpenStatus)(HIMC);
@@ -332,6 +335,7 @@ typedef BOOL (WINAPI * PFN_ImmSetOpenStatus)(HIMC,BOOL);
 #define ImmGetCandidateListW _glfw.win32.imm32.ImmGetCandidateListW_
 #define ImmGetCompositionStringW _glfw.win32.imm32.ImmGetCompositionStringW_
 #define ImmGetContext _glfw.win32.imm32.ImmGetContext_
+#define ImmAssociateContext _glfw.win32.imm32.ImmAssociateContext_
 #define ImmGetConversionStatus _glfw.win32.imm32.ImmGetConversionStatus_
 #define ImmGetDescriptionW _glfw.win32.imm32.ImmGetDescriptionW_
 #define ImmGetOpenStatus _glfw.win32.imm32.ImmGetOpenStatus_
@@ -442,6 +446,7 @@ typedef struct _GLFWlibraryWGL
 typedef struct _GLFWwindowWin32
 {
     HWND                handle;
+    HIMC                textInputContext;
     HICON               bigIcon;
     HICON               smallIcon;
 
@@ -501,6 +506,7 @@ typedef struct _GLFWlibraryWin32
         PFN_XInputGetCapabilities       GetCapabilities;
         PFN_XInputGetCapabilitiesEx     GetCapabilitiesEx;
         PFN_XInputGetState              GetState;
+        PFN_XInputSetState              SetState;
     } xinput;
 
     struct {
@@ -552,6 +558,7 @@ typedef struct _GLFWlibraryWin32
         PFN_ImmGetCandidateListW        ImmGetCandidateListW_;
         PFN_ImmGetCompositionStringW    ImmGetCompositionStringW_;
         PFN_ImmGetContext               ImmGetContext_;
+        PFN_ImmAssociateContext         ImmAssociateContext_;
         PFN_ImmGetConversionStatus      ImmGetConversionStatus_;
         PFN_ImmGetDescriptionW          ImmGetDescriptionW_;
         PFN_ImmGetOpenStatus            ImmGetOpenStatus_;
@@ -670,6 +677,7 @@ const char* _glfwGetClipboardStringWin32(void);
 
 void _glfwUpdatePreeditCursorRectangleWin32(_GLFWwindow* window);
 void _glfwResetPreeditTextWin32(_GLFWwindow* window);
+void _glfwSetTextInputFocusWin32(_GLFWwindow* window, GLFWbool focused);
 void _glfwSetIMEStatusWin32(_GLFWwindow* window, int active);
 int _glfwGetIMEStatusWin32(_GLFWwindow* window);
 
@@ -693,6 +701,7 @@ void _glfwSetGammaRampWin32(_GLFWmonitor* monitor, const GLFWgammaramp* ramp);
 GLFWbool _glfwInitJoysticksWin32(void);
 void _glfwTerminateJoysticksWin32(void);
 GLFWbool _glfwPollJoystickWin32(_GLFWjoystick* js, int mode);
+GLFWbool _glfwSetJoystickRumbleWin32(_GLFWjoystick* js, float slowMotor, float fastMotor);
 const char* _glfwGetMappingNameWin32(void);
 void _glfwUpdateGamepadGUIDWin32(char* guid);
 

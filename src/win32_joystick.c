@@ -629,6 +629,8 @@ GLFWbool _glfwInitJoysticksWin32(void)
                     _glfwPlatformGetModuleSymbol(_glfw.win32.xinput.instance, (LPCSTR)108);
                 _glfw.win32.xinput.GetState = (PFN_XInputGetState)
                     _glfwPlatformGetModuleSymbol(_glfw.win32.xinput.instance, "XInputGetState");
+                _glfw.win32.xinput.SetState = (PFN_XInputSetState)
+                    _glfwPlatformGetModuleSymbol(_glfw.win32.xinput.instance, "XInputSetState");
 
                 break;
             }
@@ -824,6 +826,22 @@ void _glfwUpdateGamepadGUIDWin32(char* guid)
         sprintf(guid, "03000000%.4s0000%.4s000000000000",
                 original, original + 4);
     }
+}
+
+GLFWbool _glfwSetJoystickRumbleWin32(_GLFWjoystick* js,
+                                     float slowMotor, float fastMotor)
+{
+    XINPUT_VIBRATION effect;
+
+    // Only XInput devices can vibrate; DirectInput ones have a device object
+    if (js->win32.device || !XInputSetState)
+        return GLFW_FALSE;
+
+    ZeroMemory(&effect, sizeof(effect));
+    effect.wLeftMotorSpeed = (WORD) (65535.0f * slowMotor);
+    effect.wRightMotorSpeed = (WORD) (65535.0f * fastMotor);
+
+    return XInputSetState(js->win32.index, &effect) == ERROR_SUCCESS;
 }
 
 #endif // _GLFW_WIN32

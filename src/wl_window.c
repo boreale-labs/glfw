@@ -55,6 +55,9 @@
 #include "fractional-scale-v1-client-protocol.h"
 #include "text-input-unstable-v1-client-protocol.h"
 #include "text-input-unstable-v3-client-protocol.h"
+#include "cursor-shape-v1-client-protocol.h"
+#include "xdg-toplevel-icon-v1-client-protocol.h"
+#include "pointer-warp-v1-client-protocol.h"
 
 #define GLFW_BORDER_SIZE    4
 #define GLFW_CAPTION_HEIGHT 24
@@ -203,14 +206,17 @@ static struct wl_buffer* createShmBuffer(const GLFWimage* image)
     return buffer;
 }
 
-static void callbackHandleDone(void* userData, struct wl_callback* callback, uint32_t data)
+// Called on the event thread when the display sync of an empty event completes
+static void emptyEventDone(void* userData, struct wl_callback* callback, uint32_t data)
 {
+    // Makes glfwWaitEvents return for events posted by glfwPostEmptyEvent
+    _glfw.newEventsRcvd = GLFW_TRUE;
     wl_callback_destroy(callback);
 }
 
-static const struct wl_callback_listener noopCallbackListener =
+static const struct wl_callback_listener emptyEventListener =
 {
-    callbackHandleDone
+    emptyEventDone
 };
 
 static void createFallbackEdge(_GLFWwindow* window,
@@ -737,6 +743,11 @@ static void deactivateTextInputV1(_GLFWwindow* window)
     zwp_text_input_v1_deactivate(window->wl.textInputV1, _glfw.wl.seat);
 }
 
+static GLFWbool textInputFocusDisabled(_GLFWwindow* window)
+{
+    return window->textInputFocusInitialized && !window->textInputFocus;
+}
+
 static void xdgToplevelHandleConfigure(void* userData,
                                        struct xdg_toplevel* toplevel,
                                        int32_t width,
@@ -764,7 +775,8 @@ static void xdgToplevelHandleConfigure(void* userData,
                 break;
             case XDG_TOPLEVEL_STATE_ACTIVATED:
                 window->wl.pending.activated = GLFW_TRUE;
-                activateTextInputV1(window);
+                if (!textInputFocusDisabled(window))
+                    activateTextInputV1(window);
                 break;
         }
     }
@@ -1280,12 +1292,68 @@ static GLFWbool createNativeSurface(_GLFWwindow* window,
     return GLFW_TRUE;
 }
 
+static GLFWbool setCursorShape(int shape)
+{
+    int xdgShape = -1;
+
+    switch (shape)
+    {
+        case GLFW_ARROW_CURSOR:
+            xdgShape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT;
+            break;
+        case GLFW_IBEAM_CURSOR:
+            xdgShape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT;
+            break;
+        case GLFW_CROSSHAIR_CURSOR:
+            xdgShape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CROSSHAIR;
+            break;
+        case GLFW_POINTING_HAND_CURSOR:
+            xdgShape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER;
+            break;
+        case GLFW_RESIZE_EW_CURSOR:
+            xdgShape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_EW_RESIZE;
+            break;
+        case GLFW_RESIZE_NS_CURSOR:
+            xdgShape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NS_RESIZE;
+            break;
+        case GLFW_RESIZE_NWSE_CURSOR:
+            xdgShape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NWSE_RESIZE;
+            break;
+        case GLFW_RESIZE_NESW_CURSOR:
+            xdgShape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NESW_RESIZE;
+            break;
+        case GLFW_RESIZE_ALL_CURSOR:
+            xdgShape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_SCROLL;
+            break;
+        case GLFW_NOT_ALLOWED_CURSOR:
+            xdgShape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NOT_ALLOWED;
+            break;
+        default:
+            break;
+    }
+
+    if (xdgShape == -1)
+        return GLFW_FALSE;
+
+    wp_cursor_shape_device_v1_set_shape(_glfw.wl.cursorShapeDevice,
+        _glfw.wl.pointerEnterSerial,
+        xdgShape);
+
+    return GLFW_TRUE;
+}
+
 static void setCursorImage(_GLFWwindow* window,
                            _GLFWcursorWayland* cursorWayland)
 {
     if (!_glfw.wl.pointer)
         return;
-    
+
+    if (_glfw.wl.cursorShapeDevice && cursorWayland->shape != 0)
+    {
+        if (setCursorShape(cursorWayland->shape))
+            return;
+    }
+
     struct itimerspec timer = {0};
     struct wl_cursor* wlCursor = cursorWayland->cursor;
     struct wl_cursor_image* image;
@@ -1486,11 +1554,13 @@ static void handleEvents(double* timeout)
             return;
         }
 
+        if (timeout && *timeout <= 0.0)
+            event = GLFW_TRUE;
+
         if (fds[DISPLAY_FD].revents & POLLIN)
         {
             wl_display_read_events(_glfw.wl.display);
-            if (wl_display_dispatch_pending(_glfw.wl.display) > 0)
-                event = GLFW_TRUE;
+            wl_display_dispatch_pending(_glfw.wl.display);
         }
         else
             wl_display_cancel_read(_glfw.wl.display);
@@ -1512,8 +1582,6 @@ static void handleEvents(double* timeout)
                                       _glfw.wl.xkb.modifiers);
                         inputText(_glfw.wl.keyboardFocus, _glfw.wl.keyRepeatScancode);
                     }
-
-                    event = GLFW_TRUE;
                 }
 
             }
@@ -1526,6 +1594,9 @@ static void handleEvents(double* timeout)
             if (read(_glfw.wl.cursorTimerfd, &repeats, sizeof(repeats)) == 8)
                 incrementCursorImage();
         }
+
+        if (_glfw.newEventsRcvd)
+            event = GLFW_TRUE;
     }
 }
 
@@ -1757,7 +1828,8 @@ static void pointerHandleButton(void* userData,
     // On weston, pressing the title bar will cause leave event and never emit
     // enter event even though back to content area by pressing mouse button
     // just after it. So activate it here explicitly.
-    activateTextInputV1(window);
+    if (!textInputFocusDisabled(window))
+        activateTextInputV1(window);
 
     if (window->wl.fallback.decorations)
     {
@@ -2300,9 +2372,18 @@ static void seatHandleCapabilities(void* userData,
     {
         _glfw.wl.pointer = wl_seat_get_pointer(seat);
         wl_pointer_add_listener(_glfw.wl.pointer, &pointerListener, NULL);
+
+        if (_glfw.wl.cursorShapeManager)
+            _glfw.wl.cursorShapeDevice = wp_cursor_shape_manager_v1_get_pointer(_glfw.wl.cursorShapeManager, _glfw.wl.pointer);
     }
     else if (!(caps & WL_SEAT_CAPABILITY_POINTER) && _glfw.wl.pointer)
     {
+        if (_glfw.wl.cursorShapeDevice)
+        {
+            wp_cursor_shape_device_v1_destroy(_glfw.wl.cursorShapeDevice);
+            _glfw.wl.cursorShapeDevice = NULL;
+        }
+
         if (_glfw.wl.cursorTimerfd >= 0)
         {
             struct itimerspec timer = {0};
@@ -2684,6 +2765,25 @@ static void textInputV3Leave(void* data,
     _glfwInputIMEStatus(window);
 }
 
+static int utf8OffsetToCodepointIndex(const char* text, int32_t offset)
+{
+    const char* cur = text;
+    const char* end;
+    int index = 0;
+
+    if (!text || offset <= 0)
+        return 0;
+
+    end = text + offset;
+    while (*cur && cur < end)
+    {
+        _glfwDecodeUTF8(&cur);
+        index++;
+    }
+
+    return index;
+}
+
 static void textInputV3PreeditString(void* data,
                                      struct zwp_text_input_v3* textInputV3,
                                      const char* text,
@@ -2693,12 +2793,17 @@ static void textInputV3PreeditString(void* data,
     _GLFWwindow* window = (_GLFWwindow*) data;
     _GLFWpreedit* preedit = &window->preedit;
     const char* cur = text;
-    unsigned int cursorLength = 0;
+    int cursorPos = 0;
+
+    if (textInputFocusDisabled(window))
+        return;
 
     preedit->textCount = 0;
     preedit->blockSizesCount = 0;
     preedit->focusedBlockIndex = 0;
     preedit->caretIndex = 0;
+
+    cursorPos = utf8OffsetToCodepointIndex(text, cursorBegin);
 
     // Store preedit text
     while (cur && *cur)
@@ -2706,11 +2811,6 @@ static void textInputV3PreeditString(void* data,
         uint32_t codepoint = _glfwDecodeUTF8(&cur);
 
         ++preedit->textCount;
-
-        if (cur == text + cursorBegin)
-            preedit->caretIndex = preedit->textCount;
-        if (cursorBegin != cursorEnd && cur == text + cursorEnd)
-            cursorLength = preedit->textCount - cursorBegin;
 
         if (preedit->textBufferCount < preedit->textCount + 1)
         {
@@ -2729,12 +2829,14 @@ static void textInputV3PreeditString(void* data,
     if (preedit->text)
         preedit->text[preedit->textCount] = 0;
 
+    if (cursorPos > preedit->textCount)
+        cursorPos = preedit->textCount;
+    preedit->caretIndex = cursorPos;
+
     // Store preedit blocks
     if (preedit->textCount)
     {
         int* blocks = preedit->blockSizes;
-        int blockCount = preedit->blockSizesCount;
-        int cursorPos = preedit->caretIndex;
         int textCount = preedit->textCount;
 
         if (!preedit->blockSizes)
@@ -2748,16 +2850,9 @@ static void textInputV3PreeditString(void* data,
             blocks = preedit->blockSizes;
         }
 
-        if (cursorLength && cursorPos)
-            blocks[blockCount++] = cursorPos;
-
-        preedit->focusedBlockIndex = blockCount;
-        blocks[blockCount++] = cursorLength ? cursorLength : textCount;
-
-        if (cursorLength && cursorPos + cursorLength != textCount)
-            blocks[blockCount++] = textCount - cursorPos - cursorLength;
-
-        preedit->blockSizesCount = blockCount;
+        blocks[0] = textCount;
+        preedit->focusedBlockIndex = 0;
+        preedit->blockSizesCount = 1;
     }
 }
 
@@ -2768,13 +2863,18 @@ static void textInputV3CommitString(void* data,
     _GLFWwindow* window = (_GLFWwindow*) data;
     const char* cur = text;
 
-    if (!window->callbacks.character)
+    if (textInputFocusDisabled(window))
+        return;
+
+    textInputV3Reset(window);
+
+    if (!window->callbacks.character && !window->callbacks.charmods)
         return;
 
     while (cur && *cur)
     {
         uint32_t codepoint = _glfwDecodeUTF8(&cur);
-        window->callbacks.character((GLFWwindow*) window, codepoint);
+        _glfwInputChar(window, codepoint, 0, GLFW_TRUE);
     }
 }
 
@@ -2790,6 +2890,9 @@ static void textInputV3Done(void* data,
                             uint32_t serial)
 {
     _GLFWwindow* window = (_GLFWwindow*) data;
+    if (textInputFocusDisabled(window))
+        return;
+
     _glfwUpdatePreeditCursorRectangleWayland(window);
     _glfwInputPreedit(window);
 }
@@ -2841,6 +2944,13 @@ static void textInputV1Leave(void* data,
     _GLFWwindow* window = (_GLFWwindow*) data;
     char* commitText = window->wl.textInputV1Context.commitTextOnReset;
 
+    if (textInputFocusDisabled(window))
+    {
+        textInputV1Reset(window);
+        deactivateTextInputV1(window);
+        return;
+    }
+
     textInputV3CommitString(data, NULL, commitText);
     textInputV1Reset(window);
     deactivateTextInputV1(window);
@@ -2869,6 +2979,9 @@ static void textInputV1PreeditString(void* data,
 {
     _GLFWwindow* window = (_GLFWwindow*) data;
 
+    if (textInputFocusDisabled(window))
+        return;
+
     _glfw_free(window->wl.textInputV1Context.preeditText);
     _glfw_free(window->wl.textInputV1Context.commitTextOnReset);
     window->wl.textInputV1Context.preeditText = strdup(text);
@@ -2895,6 +3008,9 @@ static void textInputV1PreeditCursor(void* data,
     const char* text = window->wl.textInputV1Context.preeditText;
     const char* cur = text;
 
+    if (textInputFocusDisabled(window))
+        return;
+
     preedit->caretIndex = 0;
     if (index <= 0 || preedit->textCount == 0)
         return;
@@ -2916,6 +3032,9 @@ static void textInputV1CommitString(void* data,
                                     const char* text)
 {
     _GLFWwindow* window = (_GLFWwindow*) data;
+
+    if (textInputFocusDisabled(window))
+        return;
 
     textInputV1Reset(window);
     textInputV3CommitString(data, NULL, text);
@@ -2944,6 +3063,10 @@ static void textInputV1Keysym(void* data,
                               uint32_t state,
                               uint32_t modifiers)
 {
+    _GLFWwindow* window = (_GLFWwindow*) data;
+    if (textInputFocusDisabled(window))
+        return;
+
     uint32_t scancode;
 
     // This code supports only weston-keyboard because we aren't aware
@@ -3195,8 +3318,55 @@ void _glfwSetWindowTitleWayland(_GLFWwindow* window, const char* title)
 void _glfwSetWindowIconWayland(_GLFWwindow* window,
                                int count, const GLFWimage* images)
 {
-    _glfwInputError(GLFW_FEATURE_UNAVAILABLE,
-                    "Wayland: The platform does not support setting the window icon");
+    if (!_glfw.wl.toplevelIconManager)
+    {
+        _glfwInputError(GLFW_FEATURE_UNAVAILABLE,
+                        "Wayland: The platform does not support setting the window icon");
+        return;
+    }
+
+    if (!count)
+    {
+        if (window->wl.libdecor.frame)
+            xdg_toplevel_icon_manager_v1_set_icon(_glfw.wl.toplevelIconManager,
+                                                libdecor_frame_get_xdg_toplevel(window->wl.libdecor.frame),
+                                                NULL);
+        else if (window->wl.xdg.toplevel)
+            xdg_toplevel_icon_manager_v1_set_icon(_glfw.wl.toplevelIconManager, window->wl.xdg.toplevel, NULL);
+        return;
+    }
+
+    for (int i = 0;  i < count;  i++)
+    {
+        if (images[i].width != images[i].height)
+        {
+            _glfwInputError(GLFW_INVALID_VALUE,
+                            "Wayland: The icon must be a square");
+            return;
+        }
+    }
+
+    struct xdg_toplevel_icon_v1 *icon = xdg_toplevel_icon_manager_v1_create_icon(_glfw.wl.toplevelIconManager);
+    struct wl_buffer *bufferArr[count];
+
+    for (int i = 0;  i < count;  i++)
+    {
+        bufferArr[i] = createShmBuffer(&images[i]);
+        xdg_toplevel_icon_v1_add_buffer(icon, bufferArr[i], 1);
+    }
+
+    if (window->wl.libdecor.frame)
+        xdg_toplevel_icon_manager_v1_set_icon(_glfw.wl.toplevelIconManager,
+                                                libdecor_frame_get_xdg_toplevel(window->wl.libdecor.frame),
+                                                icon);
+    else if (window->wl.xdg.toplevel)
+        xdg_toplevel_icon_manager_v1_set_icon(_glfw.wl.toplevelIconManager, window->wl.xdg.toplevel, icon);
+    xdg_toplevel_icon_v1_destroy(icon);
+
+    for (int i = 0;  i < count;  i++)
+    {
+        wl_buffer_destroy(bufferArr[i]);
+    }
 }
 
 void _glfwGetWindowPosWayland(_GLFWwindow* window, int* xpos, int* ypos)
@@ -3624,7 +3794,7 @@ void _glfwWaitEventsTimeoutWayland(double timeout)
 void _glfwPostEmptyEventWayland(void)
 {
     struct wl_callback* callback = wl_display_sync(_glfw.wl.display);
-    wl_callback_add_listener(callback, &noopCallbackListener, NULL);
+    wl_callback_add_listener(callback, &emptyEventListener, NULL);
 
     flushDisplay();
 }
@@ -3649,8 +3819,19 @@ void _glfwGetCursorPosWayland(_GLFWwindow* window, double* xpos, double* ypos)
 
 void _glfwSetCursorPosWayland(_GLFWwindow* window, double x, double y)
 {
-    _glfwInputError(GLFW_FEATURE_UNAVAILABLE,
+    if (!_glfw.wl.pointerWarp) {
+        _glfwInputError(GLFW_FEATURE_UNAVAILABLE,
                     "Wayland: The platform does not support setting the cursor position");
+        return;
+    }
+
+    wp_pointer_warp_v1_warp_pointer(
+        _glfw.wl.pointerWarp,
+        window->wl.surface,
+        _glfw.wl.pointer,
+        wl_fixed_from_double(x),
+        wl_fixed_from_double(y),
+        _glfw.wl.pointerEnterSerial);
 }
 
 void _glfwSetCursorModeWayland(_GLFWwindow* window, int mode)
@@ -3740,6 +3921,12 @@ GLFWbool _glfwCreateCursorWayland(_GLFWcursor* cursor,
 
 GLFWbool _glfwCreateStandardCursorWayland(_GLFWcursor* cursor, int shape)
 {
+    if (!_glfw.wl.cursorTheme)
+    {
+        cursor->wl.shape = shape;
+        return GLFW_TRUE;
+    }
+
     const char* name = NULL;
 
     // Try the XDG names first
@@ -3878,6 +4065,10 @@ static void relativePointerHandleRelativeMotion(void* userData,
 
     _glfwInputCursorPos(window, xpos, ypos);
 }
+
+// cursor-shape-v1 refers to the tablet tool interface, which GLFW does not use;
+// this empty definition satisfies the linker
+const struct wl_interface zwp_tablet_tool_v2_interface = {0};
 
 static const struct zwp_relative_pointer_v1_listener relativePointerListener =
 {
@@ -4049,7 +4240,8 @@ void _glfwSetCursorWayland(_GLFWwindow* window, _GLFWcursor* cursor)
                 NULL,
                 0, 0,
                 0, 0,
-                0
+                0,
+                GLFW_ARROW_CURSOR
             };
 
             setCursorImage(window, &cursorWayland);
@@ -4225,6 +4417,33 @@ void _glfwUpdatePreeditCursorRectangleWayland(_GLFWwindow* window)
 
 void _glfwResetPreeditTextWayland(_GLFWwindow* window)
 {
+}
+
+void _glfwSetTextInputFocusWayland(_GLFWwindow* window, GLFWbool focused)
+{
+    if (window->wl.textInputV3)
+    {
+        if (focused)
+            zwp_text_input_v3_enable(window->wl.textInputV3);
+        else
+        {
+            zwp_text_input_v3_disable(window->wl.textInputV3);
+            textInputV3Reset(window);
+        }
+
+        zwp_text_input_v3_commit(window->wl.textInputV3);
+    }
+    else if (window->wl.textInputV1)
+    {
+        if (focused)
+            activateTextInputV1(window);
+        else
+        {
+            zwp_text_input_v1_reset(window->wl.textInputV1);
+            textInputV1Reset(window);
+            deactivateTextInputV1(window);
+        }
+    }
 }
 
 void _glfwSetIMEStatusWayland(_GLFWwindow* window, int active)

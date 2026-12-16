@@ -29,6 +29,11 @@ cmake_dependent_option(GLFW_BUILD_COCOA "Build support for Cocoa" ON "APPLE" OFF
 cmake_dependent_option(GLFW_BUILD_X11 "Build support for X11" ON "UNIX;NOT APPLE" OFF)
 cmake_dependent_option(GLFW_BUILD_WAYLAND "Build support for Wayland" ON "UNIX;NOT APPLE" OFF)
 
+# The Switch backend is for libnx builds, with the devkitPro toolchain file
+# (which defines NINTENDO_SWITCH).  It is the only backend of such a build.
+cmake_dependent_option(GLFW_BUILD_SWITCH "Build support for the Nintendo Switch (libnx)" ON
+                       "NINTENDO_SWITCH" OFF)
+
 cmake_dependent_option(GLFW_USE_HYBRID_HPG "Force use of high-performance GPU on hybrid systems" OFF
                        "WIN32" OFF)
 cmake_dependent_option(USE_MSVC_RUNTIME_LIBRARY_DLL "Use MSVC runtime library DLL" ON
@@ -45,7 +50,10 @@ endif()
 
 list(APPEND CMAKE_MODULE_PATH "${GLFW_SOURCE_DIR}/CMake/modules")
 
-find_package(Threads REQUIRED)
+# libnx provides pthreads itself, which CMake's check cannot see
+if (NOT GLFW_BUILD_SWITCH)
+    find_package(Threads REQUIRED)
+endif()
 
 #--------------------------------------------------------------------
 # Report backend selection
@@ -61,6 +69,9 @@ if (GLFW_BUILD_WAYLAND)
 endif()
 if (GLFW_BUILD_X11)
     message(STATUS "Including X11 support")
+endif()
+if (GLFW_BUILD_SWITCH)
+    message(STATUS "Including Nintendo Switch support")
 endif()
 
 #--------------------------------------------------------------------

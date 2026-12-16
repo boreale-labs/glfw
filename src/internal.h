@@ -594,6 +594,12 @@ struct _GLFWwindow
     GLFWbool            touchInput;
     GLFWbool            lockKeyMods;
     GLFWbool            disableMouseButtonLimit;
+
+    // Preserve legacy text input behavior for backward compatibility until
+    // glfwSetTextInputFocus is used for this window.
+    GLFWbool            textInputFocusInitialized;
+    GLFWbool            textInputFocus;
+
     int                 cursorMode;
     char                mouseButtons[GLFW_MOUSE_BUTTON_LAST + 1];
     char                keys[GLFW_KEY_LAST + 1];
@@ -747,6 +753,7 @@ struct _GLFWplatform
     const char* (*getClipboardString)(void);
     void (*updatePreeditCursorRectangle)(_GLFWwindow*);
     void (*resetPreeditText)(_GLFWwindow*);
+    void (*setTextInputFocus)(_GLFWwindow*,GLFWbool);
     void (*setIMEStatus)(_GLFWwindow*,int);
     int  (*getIMEStatus)(_GLFWwindow*);
     void (*setTouchInput)(_GLFWwindow*,int);
@@ -756,6 +763,7 @@ struct _GLFWplatform
     GLFWbool (*pollJoystick)(_GLFWjoystick*,int);
     const char* (*getMappingName)(void);
     void (*updateGamepadGUID)(char*);
+    GLFWbool (*setJoystickRumble)(_GLFWjoystick*,float,float);
     // monitor
     void (*freeMonitor)(_GLFWmonitor*);
     void (*getMonitorPos)(_GLFWmonitor*,int*,int*);
@@ -846,6 +854,8 @@ struct _GLFWlibrary
     _GLFWtls            contextSlot;
     _GLFWmutex          errorLock;
 
+    GLFWbool            newEventsRcvd;
+
     struct {
         uint64_t        offset;
         // This is defined in platform.h
@@ -925,6 +935,7 @@ struct _GLFWlibrary
         bool            KHR_xcb_surface;
         bool            KHR_wayland_surface;
         bool            EXT_headless_surface;
+        bool            NN_vi_surface;
     } vk;
 
     struct {

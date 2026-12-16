@@ -3,6 +3,26 @@
 Changes of the `aurore` branch since GLFW 3.5. The upstream history is in
 GLFW's [version history](https://www.glfw.org/changelog.html).
 
+ - Added a Nintendo Switch backend (libnx), `GLFW_PLATFORM_SWITCH` platform ID and
+   `GLFW_BUILD_SWITCH` CMake option, ported from the devkitPro port of GLFW 3.3 to
+   the platform API: applet focus and dock events, gamepad, keys and touch input
+   (touch events as well as mouse emulation), EGL contexts through the statically
+   linked EGL, system tick timer.  Not yet run on a console
+ - Added `glfwSetJoystickRumble` function for the two rumble motors of a
+   joystick (XInput on Windows, force feedback on Linux; not on macOS)
+   (#57, #1678)
+ - Added `glfwSetTextInputFocus` function to set application text input
+   focus for input method handling (#2130)
+ - Bugfix: `glfwWaitEvents` and `glfwWaitEventsTimeout` now return only once a
+   GLFW event was received or the timeout expired, not for unrelated wakeups
+   (#2792)
+ - [Wayland, Win32] Bugfix: Text committed by the input method was dropped
+   when the application only set a character-with-modifiers callback
+ - [Wayland] Added cursor shapes through `cursor-shape-v1` (#2825)
+ - [Wayland] Added `glfwSetWindowIcon` through `xdg-toplevel-icon-v1` (#2686)
+ - [Linux] Removed the link-time dependency on Fontconfig used by the input
+   method code
+ - [Wayland] Implement `glfwSetCursorPos` using `pointer-warp-v1`
  - Added `glfwSetPreeditCandidateCallback` function and
    `GLFWpreeditcandidatefun` type for preedit candidates (#2130)
  - Added `glfwGetPreeditCandidate` function to get a preeidt candidate text

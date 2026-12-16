@@ -52,6 +52,10 @@ jobs:
         name: macOS (Clang)
         runs-on: macos-26
         timeout-minutes: 4
+        # GitHub's macOS runners are often saturated and cancel the job before
+        # it starts: macOS must not block merges for now. To be made blocking
+        # again around January 2027 (remove this line).
+        continue-on-error: true
         env:
             CFLAGS: -Werror
             MACOSX_DEPLOYMENT_TARGET: 10.11

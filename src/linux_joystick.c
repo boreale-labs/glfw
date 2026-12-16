@@ -125,8 +125,41 @@ static void pollAbsState(_GLFWjoystick* js)
 
 #define isBitSet(bit, arr) (arr[(bit) / 8] & (1 << ((bit) % 8)))
 
-// Attempt to open the specified joystick device
+// Upload a rumble effect if the device supports force feedback
 //
+static void initForceFeedback(_GLFWjoystickLinux* linjs)
+{
+    char ffBits[(FF_CNT + 7) / 8] = {0};
+    struct ff_effect* effect;
+
+    linjs->rumble = NULL;
+
+    if (ioctl(linjs->fd, EVIOCGBIT(EV_FF, sizeof(ffBits)), ffBits) < 0 ||
+        !isBitSet(FF_RUMBLE, ffBits))
+    {
+        return;
+    }
+
+    effect = calloc(1, sizeof(struct ff_effect));
+    if (!effect)
+        return;
+
+    effect->type = FF_RUMBLE;
+    effect->id = -1;
+    // A length of zero means that the effect plays until it is stopped
+    effect->replay.length = 0;
+
+    if (ioctl(linjs->fd, EVIOCSFF, effect) < 0)
+    {
+        free(effect);
+        return;
+    }
+
+    linjs->rumble = effect;
+}
+
+// Attempt to open the specified joystick device
+////
 static GLFWbool openJoystickDevice(const char* path)
 {
     for (int jid = 0;  jid <= GLFW_JOYSTICK_LAST;  jid++)
@@ -138,7 +171,10 @@ static GLFWbool openJoystickDevice(const char* path)
     }
 
     _GLFWjoystickLinux linjs = {0};
-    linjs.fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    // Read-write access is needed for force feedback, but not always granted
+    linjs.fd = open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
+    if (linjs.fd == -1)
+        linjs.fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
     if (linjs.fd == -1)
         return GLFW_FALSE;
 
@@ -245,6 +281,8 @@ static GLFWbool openJoystickDevice(const char* path)
         }
     }
 
+    initForceFeedback(&linjs);
+
     _GLFWjoystick* js =
         _glfwAllocJoystick(name, guid, axisCount, buttonCount, hatCount);
     if (!js)
@@ -269,6 +307,8 @@ static GLFWbool openJoystickDevice(const char* path)
 static void closeJoystick(_GLFWjoystick* js)
 {
     _glfwInputJoystick(js, GLFW_DISCONNECTED);
+    // The kernel frees the effect with the descriptor, only the memory is ours
+    free(js->linjs.rumble);
     close(js->linjs.fd);
     _glfwFreeJoystick(js);
 }
@@ -453,6 +493,31 @@ const char* _glfwGetMappingNameLinux(void)
 
 void _glfwUpdateGamepadGUIDLinux(char* guid)
 {
+}
+
+GLFWbool _glfwSetJoystickRumbleLinux(_GLFWjoystick* js,
+                                     float slowMotor, float fastMotor)
+{
+    _GLFWjoystickLinux* linjs = &js->linjs;
+    struct input_event play = {0};
+
+    if (!linjs->rumble)
+        return GLFW_FALSE;
+
+    linjs->rumble->u.rumble.strong_magnitude = (uint16_t) (65535.0f * slowMotor);
+    linjs->rumble->u.rumble.weak_magnitude = (uint16_t) (65535.0f * fastMotor);
+
+    play.type = EV_FF;
+    play.code = linjs->rumble->id;
+    play.value = (slowMotor > 0.f || fastMotor > 0.f) ? 1 : 0;
+
+    if (ioctl(linjs->fd, EVIOCSFF, linjs->rumble) < 0 ||
+        write(linjs->fd, &play, sizeof(play)) < 0)
+    {
+        return GLFW_FALSE;
+    }
+
+    return GLFW_TRUE;
 }
 
 #endif // GLFW_BUILD_LINUX_JOYSTICK

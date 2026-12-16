@@ -481,5 +481,14 @@ void _glfwUpdateGamepadGUIDCocoa(char* guid)
     }
 }
 
+// Rumble is not implemented on macOS: there is no public API for it and the
+// raw HID output reports differ per device and are untested
+//
+GLFWbool _glfwSetJoystickRumbleCocoa(_GLFWjoystick* js,
+                                     float slowMotor, float fastMotor)
+{
+    return GLFW_FALSE;
+}
+
 #endif // _GLFW_COCOA
 

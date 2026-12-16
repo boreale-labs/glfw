@@ -1195,6 +1195,7 @@ GLFWbool _glfwConnectX11(int platformID, _GLFWplatform* platform)
         .getClipboardString = _glfwGetClipboardStringX11,
         .updatePreeditCursorRectangle = _glfwUpdatePreeditCursorRectangleX11,
         .resetPreeditText = _glfwResetPreeditTextX11,
+        .setTextInputFocus = _glfwSetTextInputFocusX11,
         .setIMEStatus = _glfwSetIMEStatusX11,
         .getIMEStatus = _glfwGetIMEStatusX11,
         .setTouchInput = _glfwSetTouchInputX11,
@@ -1205,12 +1206,14 @@ GLFWbool _glfwConnectX11(int platformID, _GLFWplatform* platform)
         .pollJoystick = _glfwPollJoystickLinux,
         .getMappingName = _glfwGetMappingNameLinux,
         .updateGamepadGUID = _glfwUpdateGamepadGUIDLinux,
+        .setJoystickRumble = _glfwSetJoystickRumbleLinux,
 #else
         .initJoysticks = _glfwInitJoysticksNull,
         .terminateJoysticks = _glfwTerminateJoysticksNull,
         .pollJoystick = _glfwPollJoystickNull,
         .getMappingName = _glfwGetMappingNameNull,
         .updateGamepadGUID = _glfwUpdateGamepadGUIDNull,
+        .setJoystickRumble = _glfwSetJoystickRumbleNull,
 #endif
         .freeMonitor = _glfwFreeMonitorX11,
         .getMonitorPos = _glfwGetMonitorPosX11,
