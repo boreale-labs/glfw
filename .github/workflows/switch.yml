@@ -27,7 +27,13 @@ jobs:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
             - name: Install the devkitPro port and Mesa
-              run: dkp-pacman -Syu --noconfirm switch-glfw switch-mesa switch-cmake
+              # pkg.devkitpro.org sometimes answers 403 to CI runners: retry
+              run: |
+                  for i in 1 2 3 4 5; do
+                      dkp-pacman -Syu --noconfirm switch-glfw switch-mesa switch-cmake && exit 0
+                      sleep $((i * 20))
+                  done
+                  exit 1
 
             - name: Build the fork's Switch backend
               run: |
