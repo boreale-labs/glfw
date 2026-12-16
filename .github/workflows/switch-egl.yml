@@ -46,7 +46,7 @@ jobs:
                   cmake --build build --parallel
                   CFLAGS="-O2 -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -ffunction-sections -D__SWITCH__"
                   LDFLAGS="-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -specs=$DEVKITPRO/libnx/switch.specs -Wl,--gc-sections"
-                  aarch64-none-elf-gcc -c $CFLAGS -Iinclude -I$DEVKITPRO/libnx/include \
+                  aarch64-none-elf-gcc -c $CFLAGS -Iinclude -I$DEVKITPRO/libnx/include -I$P/include \
                       tools/switch-egl-check/main.c -o main.o
                   # The libraries are listed as in any devkitPro build, but no
                   # --undefined flag forces EGL: only the backend's own
