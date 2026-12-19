@@ -146,7 +146,7 @@ int main(void)
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glFinish();
 
-    buffer = calloc(4, width * height);
+    buffer = calloc(4, (size_t) width * (size_t) height);
     glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, buffer);
 
     // Write image Y-flipped because OpenGL
