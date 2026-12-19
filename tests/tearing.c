@@ -33,6 +33,7 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -103,7 +104,7 @@ static void key_callback(GLFWwindow* window, int key, int scancode, int action, 
     {
         case GLFW_KEY_UP:
         {
-            if (swap_interval + 1 > swap_interval)
+            if (swap_interval < INT_MAX)
                 set_swap_interval(window, swap_interval + 1);
             break;
         }

@@ -1995,8 +1995,8 @@ static void demo_init(struct demo *demo, const int argc, const char *argv[])
             demo->validate = true;
             continue;
         }
-        if (strcmp(argv[i], "--c") == 0 && demo->frameCount == INT32_MAX &&
-            i < argc - 1 && sscanf(argv[i + 1], "%d", &demo->frameCount) == 1 &&
+        if (i < argc - 1 && strcmp(argv[i], "--c") == 0 &&
+            demo->frameCount == INT32_MAX && sscanf(argv[i + 1], "%d", &demo->frameCount) == 1 &&
             demo->frameCount >= 0) {
             i++;
             continue;
