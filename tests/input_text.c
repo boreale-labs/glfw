@@ -182,11 +182,11 @@ static int add_font(const char* familyName, const char* ttfFilePath, int checkEx
 
     fontFamilyNames[fontNum] = (char*) malloc(1 + strlen(familyName));
     assert(fontFamilyNames[fontNum]);
-    strcpy(fontFamilyNames[fontNum], familyName);
+    memcpy(fontFamilyNames[fontNum], familyName, 1 + strlen(familyName));
 
     fontFilePaths[fontNum] = (char*) malloc(1 + strlen(ttfFilePath));
     assert(fontFilePaths[fontNum]);
-    strcpy(fontFilePaths[fontNum], ttfFilePath);
+    memcpy(fontFilePaths[fontNum], ttfFilePath, 1 + strlen(ttfFilePath));
 
     fontNum++;
 
@@ -373,13 +373,8 @@ static void load_default_font_for_each_platform()
     {
         // Use "Yu Mincho" since it is the only TTF for Japanese in the FOD packages on Windows10 and Windows11.
         // https://learn.microsoft.com/en-us/typography/fonts/windows_10_font_list#japanese-supplemental-fonts
-        char filepath[MAX_FONT_FILEPATH_LEN];
-        char* winDir = getenv("systemroot");
-        if (winDir)
-            snprintf(filepath, MAX_FONT_FILEPATH_LEN, "%s\\Fonts\\Yumin.ttf", winDir);
-        else
-            strcpy(filepath, "C:\\Windows\\Fonts\\Yumin.ttf");
-        hasSucceeded = add_font("Yu Mincho Regular", filepath, GLFW_TRUE);
+        // Fixed path: no environment variable ends up in a file access
+        hasSucceeded = add_font("Yu Mincho Regular", "C:\\Windows\\Fonts\\Yumin.ttf", GLFW_TRUE);
     }
 
     if (hasSucceeded)
