@@ -51,13 +51,27 @@
 #undef eglGetProcAddress
 
 // There is no dynamic loader on the console: the EGL entry points are linked
-// in statically.  They are declared weak so that an application which never
-// asks for an EGL context (deko3d, for instance) links without libEGL, and
-// _glfwInitEGL then reports that EGL is not available instead of failing to
-// link.
+// in statically.
 //
+// By default (GLFW_SWITCH_FORCE_EGL) they are strong references, so that the
+// linker pulls the members of libEGL out of the archive and an application
+// that only calls glfwCreateWindow gets a working context without naming EGL
+// itself.  A weak reference does not do that: it leaves the symbol undefined
+// and no context can be created.
+//
+// With GLFW_SWITCH_FORCE_EGL=OFF they are weak, so that an application which
+// never asks for an EGL context (deko3d, for instance) links without libEGL,
+// and _glfwInitEGL then reports that EGL is not available instead of failing
+// to link.  Such an application links EGL itself if it wants it.
+//
+#if defined(_GLFW_SWITCH_FORCE_EGL)
+ #define SWITCH_EGL_WEAK
+#else
+ #define SWITCH_EGL_WEAK __attribute__((weak))
+#endif
+
 #define SWITCH_EGL_API(ret, name, args) \
-    extern ret name args __attribute__((weak));
+    extern ret name args SWITCH_EGL_WEAK;
 
 SWITCH_EGL_API(int, eglGetConfigAttrib, (void*, void*, int, int*))
 SWITCH_EGL_API(int, eglGetConfigs, (void*, void**, int, int*))
@@ -122,8 +136,10 @@ void* _glfwPlatformLoadModule(const char* path)
     // EGL is present if its entry point was linked; any other library (the
     // client API libraries, for instance) is resolved through
     // eglGetProcAddress instead
+#if !defined(_GLFW_SWITCH_FORCE_EGL)
     if (!eglGetDisplay)
         return NULL;
+#endif
 
     return &eglModule;
 }
