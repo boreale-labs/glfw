@@ -29,20 +29,21 @@ jobs:
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-            - name: Install ounce-devkit (libounce, OunceVK)
-              # The script checks the repository's signing key. pkg.devkitpro.org
-              # sometimes answers 403 to CI runners: retry
+            - name: Fetch the ounce-devkit installer
               env:
                   OUNCE_DEVKIT_COMMIT: 707bcc9f2ce4042bd34eff03b6d3f7eb2670aa2b
               run: |
                   apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl cmake make
                   curl -fsSL -o /tmp/install.sh \
                       "https://raw.githubusercontent.com/ouncebrew/ounce-devkit/${OUNCE_DEVKIT_COMMIT}/install.sh"
-                  for i in 1 2 3 4 5; do
-                      sh /tmp/install.sh && exit 0
-                      sleep $((i * 20))
-                  done
-                  exit 1
+
+            - name: Install ounce-devkit (libounce, OunceVK)
+              # The script checks the repository's signing key. The action retries
+              # and falls back to the cache when pkg.devkitpro.org answers 403
+              uses: boreale-labs/.github/.github/actions/dkp-pacman@dd583509a0bff20065575f0233003acc6e14f2a9 # main
+              with:
+                  run: sh /tmp/install.sh
+                  key: switch2
 
             - name: Toolchain versions
               run: dkp-pacman -Q libounce ouncevk devkitA64
