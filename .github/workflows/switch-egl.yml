@@ -26,14 +26,13 @@ jobs:
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-            - name: Install Mesa and the Switch CMake files
-              # pkg.devkitpro.org sometimes answers 403 to CI runners: retry
-              run: |
-                  for i in 1 2 3 4 5; do
-                      dkp-pacman -Syu --noconfirm switch-mesa switch-cmake && exit 0
-                      sleep $((i * 20))
-                  done
-                  exit 1
+            - name: Install the devkitPro packages
+              # Retries, then falls back to the cached sync database (pkg.devkitpro.org
+              # sometimes answers 403 to CI runners)
+              uses: boreale-labs/.github/.github/actions/dkp-pacman@553245f97980e899a59a4188e2b1d23d1abd3969 # main
+              with:
+                  packages: switch-mesa switch-cmake
+                  key: switch-egl
 
             - name: Build the backend and a program that names no EGL function
               run: |
