@@ -29,7 +29,7 @@ jobs:
             - name: Install the devkitPro packages
               # Retries, then falls back to the cached sync database (pkg.devkitpro.org
               # sometimes answers 403 to CI runners)
-              uses: boreale-labs/.github/.github/actions/dkp-pacman@553245f97980e899a59a4188e2b1d23d1abd3969 # main
+              uses: boreale-labs/.github/.github/actions/dkp-pacman@3e29b2a25bb96b623d90904dcd2fc6379137cd44 # main
               with:
                   packages: switch-mesa switch-cmake
                   key: switch-egl
