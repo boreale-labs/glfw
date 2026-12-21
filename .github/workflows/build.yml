@@ -50,6 +50,9 @@ jobs:
 
     build-macos-clang:
         name: macOS (Clang)
+        # Suspended while GitHub's macOS runners are short (2026-12-21): runs
+        # only when the repository or organisation variable MACOS_CI is 'on'.
+        if: vars.MACOS_CI == 'on'
         runs-on: macos-26
         timeout-minutes: 4
         # GitHub's macOS runners are often saturated and cancel the job before
