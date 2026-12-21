@@ -1,0 +1,57 @@
+name: Switch 2
+on:
+    pull_request:
+        paths:
+            - 'src/switch_*'
+            - 'src/CMakeLists.txt'
+            - 'CMakeLists.txt'
+            - '.github/workflows/switch2.yml'
+    push:
+        branches: [ aurore ]
+        paths:
+            - 'src/switch_*'
+            - '.github/workflows/switch2.yml'
+    schedule:
+        - cron: '37 3 * * 1'
+    workflow_dispatch:
+permissions:
+    contents: read
+
+jobs:
+    build-switch2:
+        # Compile only: the backend has never run on a Switch 2.
+        name: Switch 2 (libounce)
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        continue-on-error: true
+        # Same base image as Aurore's switch2/scripts/Dockerfile
+        container: devkitpro/devkita64:20260219@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+            - name: Install ounce-devkit (libounce, OunceVK)
+              # The script checks the repository's signing key. pkg.devkitpro.org
+              # sometimes answers 403 to CI runners: retry
+              env:
+                  OUNCE_DEVKIT_COMMIT: 707bcc9f2ce4042bd34eff03b6d3f7eb2670aa2b
+              run: |
+                  apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl cmake make
+                  curl -fsSL -o /tmp/install.sh \
+                      "https://raw.githubusercontent.com/ouncebrew/ounce-devkit/${OUNCE_DEVKIT_COMMIT}/install.sh"
+                  for i in 1 2 3 4 5; do
+                      sh /tmp/install.sh && exit 0
+                      sleep $((i * 20))
+                  done
+                  exit 1
+
+            - name: Toolchain versions
+              run: dkp-pacman -Q libounce ouncevk devkitA64
+
+            - name: Build the Switch backend with libounce
+              run: |
+                  . "$DEVKITPRO/switch2vars.sh"
+                  aarch64-none-elf-cmake -S . -B build-switch2 \
+                      -D CMAKE_BUILD_TYPE=Release \
+                      -D GLFW_BUILD_EXAMPLES=OFF -D GLFW_BUILD_TESTS=OFF -D GLFW_BUILD_DOCS=OFF
+                  cmake --build build-switch2 --parallel
+                  ls -l build-switch2/src/libglfw3.a

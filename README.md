@@ -24,8 +24,10 @@ which uses it as its desktop window backend.
 
 > [!WARNING]
 > **Not a replacement for GLFW.** Use [upstream](https://www.glfw.org/) unless you
-> need what is listed below. This fork has **no Nintendo Switch backend** yet: on
-> the console Aurore links devkitPro's GLFW 3.3 port.
+> need what is listed below. The fork has a Nintendo Switch backend (libnx, from
+> devkitPro's GLFW 3.3 port); the CI's `Switch 2 (libounce)` job also compiles it with
+> [ounce-devkit](https://github.com/ouncebrew/ounce-devkit)'s libounce (compile only,
+> never run on a console).
 
 ## ✨ What the fork adds
 
