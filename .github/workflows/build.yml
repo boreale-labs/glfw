@@ -2,7 +2,7 @@ name: Build
 on:
     pull_request:
     push:
-        branches: [ ci, master, latest, 3.3-stable ]
+        branches: [ ci, master, latest, 3.3-stable, aurore ]
     workflow_dispatch:
 permissions:
     statuses: write
@@ -105,3 +105,65 @@ jobs:
             - name: Build Win32 shared x64 library
               run: cmake --build build-win32-shared-x64 --parallel
 
+    # The fork's own jobs, down to the end of the file.
+    #
+    # Which files a pull request or a push touches: its output starts the two
+    # Switch builds, and ci-ok compares them with it.
+    changes:
+        name: Files changed
+        runs-on: ubuntu-slim
+        timeout-minutes: 5
+        outputs:
+            switch: ${{ steps.files.outputs.switch }}
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+              with:
+                  persist-credentials: false
+                  fetch-depth: 2   # the commit and its first parent (a pull request's base)
+            - id: files
+              env:
+                  EVENT: ${{ github.event_name }}
+              run: |
+                  # --no-renames: a file moved out of a folder counts as a change there too
+                  files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+                  switch=false
+                  if [ "$EVENT" = workflow_dispatch ] || grep -Eq '^((src|include|deps|CMake|tools/switch-[^/]*)/|CMakeLists\.txt$|\.github/workflows/)' <<<"$files"; then
+                      switch=true
+                  fi
+                  echo "switch=$switch" | tee -a "$GITHUB_OUTPUT"
+
+    switch:
+        needs: changes
+        if: needs.changes.outputs.switch == 'true'
+        permissions:
+            contents: read
+        uses: ./.github/workflows/switch.yml
+
+    switch-egl:
+        needs: changes
+        if: needs.changes.outputs.switch == 'true'
+        permissions:
+            contents: read
+        uses: ./.github/workflows/switch-egl.yml
+
+    # The one check to require on aurore: a job that failed, was cancelled, or
+    # was skipped though its files changed fails it. A new job goes into its
+    # `needs`. macOS (suspended, non-blocking) and switch2.yml (non-blocking)
+    # are left out.
+    ci-ok:
+        if: always()
+        needs: [ build-linux-clang, build-windows-msvc, changes, switch, switch-egl ]
+        runs-on: ubuntu-slim
+        timeout-minutes: 5
+        permissions: {}
+        steps:
+            - name: Every job passed, or had nothing to build
+              env:
+                  NEEDS: ${{ toJSON(needs) }}
+              run: |
+                  jq -r '(.changes.outputs.switch == "false") as $idle | to_entries[]
+                      | (if $idle and (.key | startswith("switch")) then "skipped" else "success" end) as $expected
+                      | "\(if .value.result == $expected then "ok" else "FAILED" end) \(.key): \(.value.result), expected \($expected)"' \
+                      <<<"$NEEDS" | tee "$RUNNER_TEMP/results.txt"
+                  test -s "$RUNNER_TEMP/results.txt"
+                  ! grep -q '^FAILED' "$RUNNER_TEMP/results.txt"
