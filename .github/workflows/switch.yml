@@ -1,18 +1,7 @@
 name: Switch
+# Called by build.yml when a file the backend is built from changed.
 on:
-    pull_request:
-        paths:
-            - 'src/switch_*'
-            - 'src/CMakeLists.txt'
-            - 'CMakeLists.txt'
-            - 'tools/switch-bench/**'
-            - '.github/workflows/switch.yml'
-    push:
-        branches: [ aurore ]
-        paths:
-            - 'src/switch_*'
-            - 'tools/switch-bench/**'
-            - '.github/workflows/switch.yml'
+    workflow_call:
     workflow_dispatch:
 permissions:
     contents: read
