@@ -108,7 +108,7 @@ credits, and the IME work comes from the clear-code fork and its contributors.
 Modified source versions are marked as such, as the license asks. Part of
 [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme) with
 [PlayGuard](https://github.com/boreale-labs/PlayGuard),
-[PlayShelf](https://github.com/boreale-labs/PlayShelf) and
+[Pulka](https://github.com/boreale-labs/Pulka) and
 [Aurore](https://github.com/boreale-labs/Aurore).
 
 <sub>This fork is not affiliated with or endorsed by the GLFW project.</sub>
