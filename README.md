@@ -1,91 +1,71 @@
 <div align="center">
 
-<img src=".github/readme/banner.png" alt="glfw" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/readme/banner-light.webp">
+  <img src=".github/readme/banner-dark.webp" alt="glfw: Boréale's fork of GLFW, for Aurore's desktop windows" width="760">
+</picture>
 
-### glfw — GLFW with IME, touch and wide color
+</div>
 
-**GLFW fork · IME · touch · soft fullscreen · Aurore**
+# glfw
+
+A fork of [GLFW](https://github.com/glfw/glfw), the C library that opens windows, creates OpenGL, OpenGL ES and Vulkan contexts and reads input on Windows, macOS and Linux (X11 and Wayland). The `aurore` branch is upstream's `master` plus what is listed below.
+
+It exists for [Aurore](https://github.com/boreale-labs/Aurore), the UI library of [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme), which includes it as the submodule `library/lib/extern/glfw` and builds it on the desktop with `-DAURORE_WINDOW=GLFW` (Aurore's default there is SDL3). [PlayGuard](https://github.com/boreale-labs/PlayGuard) and [Pulka](https://github.com/boreale-labs/Pulka) get it through Aurore.
 
 [![Build](https://github.com/boreale-labs/glfw/actions/workflows/build.yml/badge.svg)](https://github.com/boreale-labs/glfw/actions/workflows/build.yml)
 [![status: internal fork](https://img.shields.io/badge/status-internal%20fork-orange)](README.md)
 [![license: zlib/libpng](https://img.shields.io/badge/license-zlib%2Flibpng-blue.svg)](LICENSE.md)
 
-</div>
+[Changelog of the fork](CHANGELOG.md) · [GLFW documentation](https://www.glfw.org/docs/latest/) · [Upstream's README](docs/upstream-readme.md)
 
----
+> [!NOTE]
+> Looking for GLFW itself? Take it from [glfw/glfw](https://github.com/glfw/glfw). This fork follows Aurore's needs.
 
-This is a **fork of [GLFW](https://github.com/glfw/glfw)**, the C library for
-creating windows and OpenGL, OpenGL ES and Vulkan contexts and reading input on
-Windows, macOS, Linux (X11 and Wayland). The `aurore` branch is upstream 3.5.1
-plus the 3.6 development line, with a few features upstream does not have. It
-exists for [Aurore](https://github.com/boreale-labs/Aurore), the Switch-like
-interface library of [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme),
-which uses it as its desktop window backend.
+## What differs from upstream
+
+The existing API is unchanged: code written for GLFW keeps building.
+
+| Addition | Where | Origin |
+|---|---|---|
+| Input methods (IME): preedit text, candidate list and cursor area through callbacks | Windows, macOS, X11, Wayland | clear-code's work, upstream #2130 |
+| Touch events, instead of emulated mouse clicks | Windows, X11, Wayland, Switch | xfangfang's work |
+| Soft fullscreen: a window that covers the screen without a video mode switch | All platforms | xfangfang's work, from clear-code's |
+| Rumble, `glfwSetJoystickRumble` | Windows (XInput), Linux (force feedback) | upstream #57, #1678 |
+| Dark title bar | Windows | upstream #2228 |
+| Colours of wide-gamut screens | macOS | xfangfang's work |
+| Cursor shapes, window icon and cursor position through the recent protocols | Wayland | upstream #2825, #2686 |
+| Nintendo Switch backend (libnx), `GLFW_BUILD_SWITCH` | Switch | devkitPro's port of GLFW 3.3 |
+
+[`CHANGELOG.md`](CHANGELOG.md) details the input methods, the Switch backend and the fixes taken early, with their upstream numbers.
 
 > [!WARNING]
-> **Not a replacement for GLFW.** Use [upstream](https://www.glfw.org/) unless you
-> need what is listed below. The fork has a Nintendo Switch backend (libnx, from
-> devkitPro's GLFW 3.3 port); the CI's `Switch 2 (libounce)` job also compiles it with
-> [ounce-devkit](https://github.com/ouncebrew/ounce-devkit)'s libounce (compile only,
-> never run on a console).
+> The Switch backend has not been run on a console yet. CI compiles it with devkitA64, and for the Switch 2 with [ounce-devkit](https://github.com/ouncebrew/ounce-devkit)'s libounce.
 
-## ✨ What the fork adds
+## Following upstream
 
-- ⌨️ **Input methods (IME)** on Windows, macOS, X11 and Wayland. Type Japanese,
-  Chinese or Korean (or any composed text) straight into your app: the
-  in-progress text (preedit) and the candidate list reach your code through new
-  callbacks, and you decide where the candidate window appears, so text fields
-  feel native. Upstream has no IME support (clear-code work, upstream #2130).
-- 👆 **Touch input** on Windows, X11 and Wayland. Real touch events instead of
-  emulated mouse clicks when a touch screen is present, for touch-first
-  interfaces.
-- 🖥️ **Soft fullscreen** on every platform. A fullscreen window that fills the
-  screen without a video mode switch: instant toggling, no flicker, and alt-tab
-  and multi-monitor setups behave.
-- 🌙 **Dark title bar** on Windows (upstream #2228): windows match a dark UI
-  instead of a bright white bar.
-- 🎨 **Wide color gamut** screens on macOS show colors correctly instead of
-  washed out.
-- 🔄 **Stays current**: upstream `master` is merged in (3.6 development line),
-  and fixes from upstream pull requests and other forks are cherry-picked with
-  `git cherry-pick -x`, so you get upstream fixes that have not shipped yet
-  while authors and origin stay traceable.
+- `master` mirrors `glfw/glfw` and takes no commit of ours. `aurore` contains all of it up to [`92dcf4c`](https://github.com/glfw/glfw/commit/92dcf4ce74f2e2554a98fea09be7c705c17daa5a) (2026-08-03, start of 3.6).
+- Upstream's `master` is merged into `aurore`.
+- Fixes from upstream pull requests and other forks are taken with `git cherry-pick -x`, so that each commit keeps its author and says where it comes from.
 
-All of it is additive: the existing GLFW API is unchanged, so code written for
-GLFW keeps building. Every addition and fix is listed in the
-[changelog](CHANGELOG.md); the new API is documented in [`docs/`](docs/) (input
-methods in `input.md`).
+## Build
 
-## 📦 Use it
-
-Build it like GLFW, with CMake (see the [compilation
-guide](https://www.glfw.org/docs/latest/compile.html)); the dependencies are the
-same. The repository has no submodules.
+As GLFW, with CMake and the [same dependencies](https://www.glfw.org/docs/latest/compile.html). There are no submodules.
 
 ```sh
 cmake -S . -B build -DGLFW_BUILD_TESTS=ON
 cmake --build build
 ```
 
-Aurore pulls it in as `library/lib/extern/glfw` and builds it with
-`AURORE_WINDOW=GLFW` (SDL3 stays Aurore's default on desktop).
+## Documentation
 
-## 📖 Documentation
+The fork's additions are documented with the rest in [`docs/`](docs/), input methods in [`docs/input.md`](docs/input.md). Upstream's README is kept in [`docs/upstream-readme.md`](docs/upstream-readme.md) (its links to files start from the root of the repository).
 
-The [GLFW documentation](https://www.glfw.org/docs/latest/) covers everything
-upstream; the sources are in [`docs/`](docs/). The additions of this fork are
-documented in `docs/` too. For Aurore see the
-[Boréale site](https://boreale.dev/?utm_source=github&utm_medium=readme).
+## Contributing
 
-## 🤝 Contributing
+Pull requests go to the `aurore` branch and are merged with a **merge commit**, never squashed, so that the original authors and commits stay distinct. A change useful to every GLFW user belongs [upstream](https://github.com/glfw/glfw/blob/master/docs/CONTRIBUTING.md) first. Bugs of this fork go to [its issues](https://github.com/boreale-labs/glfw/issues), bugs GLFW has too to [GLFW's](https://github.com/glfw/glfw/issues).
 
-Pull requests go to the `aurore` branch and are **merged with a merge commit, not
-squashed**, so the original authors and commits stay distinct. Changes that are
-useful to everyone belong [upstream](https://github.com/glfw/glfw/blob/master/docs/CONTRIBUTING.md) first.
-Bugs in this fork go to this repository's issues; bugs that also exist in
-upstream GLFW go to the [GLFW tracker](https://github.com/glfw/glfw/issues).
-
-## 🧭 How it's made
+## How it's made
 
 [![Human-led, AI-assisted](https://raw.githubusercontent.com/boreale-labs/boreale/main/branding/badge-ai.svg)](https://boreale.dev/how/?utm_source=github&utm_medium=readme)
 
@@ -100,15 +80,8 @@ assistants as part of the toolbox.
 
 The original GLFW code is the work of its authors; nothing here calls an AI service.
 
-## 📜 License and credits
+## License and credits
 
-**zlib/libpng**, unchanged from GLFW: see [`LICENSE.md`](LICENSE.md). GLFW is the
-work of [many people](CONTRIBUTORS.md); this fork keeps their copyright and
-credits, and the IME work comes from the clear-code fork and its contributors.
-Modified source versions are marked as such, as the license asks. Part of
-[Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme) with
-[PlayGuard](https://github.com/boreale-labs/PlayGuard),
-[Pulka](https://github.com/boreale-labs/Pulka) and
-[Aurore](https://github.com/boreale-labs/Aurore).
+**zlib/libpng**, unchanged from GLFW: see [`LICENSE.md`](LICENSE.md). GLFW is the work of [many people](CONTRIBUTORS.md); this fork keeps their copyright and credits. The IME work comes from the clear-code fork and its contributors, touch input and soft fullscreen from xfangfang's. Modified source versions are marked as such, as the licence asks.
 
-<sub>This fork is not affiliated with or endorsed by the GLFW project.</sub>
+This fork is not affiliated with or endorsed by the GLFW project.
