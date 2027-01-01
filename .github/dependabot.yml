@@ -1,0 +1,13 @@
+# The actions are pinned to a commit, with the version in a comment, which Dependabot keeps in step.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci"
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]
